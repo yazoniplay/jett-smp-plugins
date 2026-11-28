@@ -48,6 +48,31 @@ public final class MaceManager implements Listener {
         this.data = YamlConfiguration.loadConfiguration(dataFile);
     }
 
+
+    public int getKills(UUID uuid) { return getProgress(uuid).kills; }
+    public int getXp(UUID uuid) { return getProgress(uuid).xp; }
+    public int getLevel(UUID uuid) { return getProgress(uuid).level; }
+    public int getStreak(UUID uuid) { return getProgress(uuid).streak; }
+    public int getXpRequired(int level) { return xpForNextLevel(level); }
+    public double getDamageBonus(int level) {
+        return Math.max(0, level - 1) * Math.max(0, plugin.getConfig().getDouble("damage-percent-per-level", 2.0));
+    }
+
+    public boolean notificationsEnabled(UUID uuid) {
+        return data.getBoolean(uuid + ".settings.notifications", true);
+    }
+    public boolean soundsEnabled(UUID uuid) {
+        return data.getBoolean(uuid + ".settings.sounds", true);
+    }
+    public void toggleNotifications(UUID uuid) {
+        data.set(uuid + ".settings.notifications", !notificationsEnabled(uuid));
+        save();
+    }
+    public void toggleSounds(UUID uuid) {
+        data.set(uuid + ".settings.sounds", !soundsEnabled(uuid));
+        save();
+    }
+
     private Progress getProgress(UUID uuid) {
         return progress.computeIfAbsent(uuid, id -> {
             String path = id.toString();
@@ -173,10 +198,15 @@ public final class MaceManager implements Listener {
             if (isPlayersMace(item, killer.getUniqueId())) updateMace(item, killer);
         }
 
-        killer.sendMessage(color("&6Soul Mace &8» &e+" +
-            plugin.getConfig().getInt("xp-per-kill", 10) + " XP &7| &c" + p.kills + " kills"));
-        if (levelled) {
-            killer.sendMessage(color("&6&lSOUL MACE LEVEL UP! &eYour mace is now level " + p.level + "&6."));
+        if (notificationsEnabled(killer.getUniqueId())) {
+            killer.sendMessage(color("&6Soul Mace &8» &e+" +
+                plugin.getConfig().getInt("xp-per-kill", 10) + " XP &7| &c" + p.kills + " kills"));
+            if (levelled) {
+                killer.sendMessage(color("&6&lSOUL MACE LEVEL UP! &eYour mace is now level " + p.level + "&6."));
+            }
+        }
+        if (levelled && soundsEnabled(killer.getUniqueId())) {
+            killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.15f);
         }
         save();
     }
