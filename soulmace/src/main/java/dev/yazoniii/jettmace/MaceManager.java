@@ -168,7 +168,17 @@ public final class MaceManager implements Listener {
     }
 
     public int getDailyTrialTarget() {
-        return Math.max(1, plugin.getConfig().getInt("trials.daily-kills", 4));
+        int base = Math.max(1, plugin.getConfig().getInt("trials.daily-kills", 4));
+        int rotation = LocalDate.now(ZoneOffset.UTC).getDayOfYear() % 3;
+        return Math.max(1, base - 1 + rotation);
+    }
+
+    public String getDailyTrialName() {
+        return switch (LocalDate.now(ZoneOffset.UTC).getDayOfYear() % 3) {
+            case 0 -> "Hunter's Call";
+            case 1 -> "Rift Pursuit";
+            default -> "Soul Surge";
+        };
     }
 
     public int getWeeklyTrialTarget() {
