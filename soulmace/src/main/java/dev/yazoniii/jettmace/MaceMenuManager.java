@@ -140,7 +140,7 @@ public final class MaceMenuManager implements Listener {
             "&8Daily reset: 00:00 UTC"));
         boolean dailyDone = maces.isDailyTrialComplete(id);
         inv.setItem(20, item(dailyDone ? Material.LIME_DYE : Material.EXPERIENCE_BOTTLE,
-            "&b&lDaily Trial: Hunter's Call",
+            "&b&lDaily Trial: " + maces.getDailyTrialName(),
             "&7Earn &b" + dailyTarget + " &7player kills today.",
             progressBar(dailyProgress, dailyTarget),
             "&7Progress: &f" + dailyProgress + "&8/&f" + dailyTarget,
