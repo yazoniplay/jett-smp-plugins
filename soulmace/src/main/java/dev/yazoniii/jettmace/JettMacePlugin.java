@@ -1,0 +1,51 @@
+package dev.yazoniii.jettmace;
+
+import org.bukkit.ChatColor;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class JettMacePlugin extends JavaPlugin {
+    private MaceManager maceManager;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        this.maceManager = new MaceManager(this);
+        getServer().getPluginManager().registerEvents(maceManager, this);
+        getLogger().info("JettMace enabled. Permanent mace progression is ready.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (maceManager != null) {
+            maceManager.save();
+        }
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command can only be used by a player.");
+            return true;
+        }
+
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
+            if (!player.hasPermission("jettmace.admin")) {
+                player.sendMessage(color("&cYou do not have permission."));
+                return true;
+            }
+            reloadConfig();
+            player.sendMessage(color("&aJettMace configuration reloaded."));
+            return true;
+        }
+
+        maceManager.sendStats(player);
+        return true;
+    }
+
+    static String color(String input) {
+        return ChatColor.translateAlternateColorCodes('&', input);
+    }
+}
