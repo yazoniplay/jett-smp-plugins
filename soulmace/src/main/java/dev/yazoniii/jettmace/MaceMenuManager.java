@@ -157,7 +157,7 @@ public final class MaceMenuManager implements Listener {
         int level = maces.getLevel(player.getUniqueId());
         inv.setItem(11, item(Material.IRON_SWORD, "&b&lSoul Force",
             "&7Permanent damage scaling while holding your Soul Mace.",
-            "&7Current bonus: &a+" + format(maces.getDamageBonus(level)) + "%",
+            "&7Current bonus: &a+" + format(maces.getDamageBonus(player.getUniqueId())) + "%",
             "&7Scales with every mace level."));
         inv.setItem(13, item(Material.EXPERIENCE_BOTTLE, "&b&lSoul Harvest",
             "&7Upgrade rank: &f" + maces.getUpgradeLevel(player.getUniqueId(), "harvest"),
