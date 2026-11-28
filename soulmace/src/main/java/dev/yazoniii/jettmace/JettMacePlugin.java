@@ -39,6 +39,10 @@ public final class JettMacePlugin extends JavaPlugin {
             sender.sendMessage("This command can only be used by a player.");
             return true;
         }
+        if (command.getName().equalsIgnoreCase("shop")) {
+            enchants.openMainShop(player);
+            return true;
+        }
         if (args.length >= 1 && args[0].equalsIgnoreCase("test")) {
             if (!player.hasPermission("jettmace.test")) {
                 player.sendMessage(color("&cYou do not have permission to use Soul Mace testing tools."));
@@ -74,7 +78,11 @@ public final class JettMacePlugin extends JavaPlugin {
             player.sendMessage(color("&7/soulmace test remove &8- &fRemove mannequins in this world"));
             return true;
         }
-        if (args.length == 1 && (args[0].equalsIgnoreCase("shop") || args[0].equalsIgnoreCase("enchants"))) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("shop")) {
+            enchants.openMainShop(player);
+            return true;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("enchants")) {
             enchants.openShop(player);
             return true;
         }
