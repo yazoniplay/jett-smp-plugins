@@ -68,7 +68,7 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(22, item(Material.BLAZE_POWDER, "&bCurrent Kill Streak", "&f" + maces.getStreak(player.getUniqueId()),
             "&7Resets when you die."));
         inv.setItem(36, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openProgression(Player player) {
@@ -94,7 +94,7 @@ public final class MaceMenuManager implements Listener {
             "&7Current level: &f" + level,
             "&7XP: &b" + maces.getXp(player.getUniqueId()) + "&7/&b" + maces.getXpRequired(level)));
         inv.setItem(36, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openMilestones(Player player) {
@@ -115,7 +115,7 @@ public final class MaceMenuManager implements Listener {
             "&7Completed: &f" + countCompleted(kills, targets) + "&8/&f" + targets.length,
             "&7Total kills: &b" + kills));
         inv.setItem(36, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openLeaderboard(Player player) {
@@ -145,7 +145,7 @@ public final class MaceMenuManager implements Listener {
         }
         if (rank == 1) inv.setItem(22, item(Material.PAPER, "&7No rankings yet", "&7Player kills will appear here."));
         inv.setItem(49, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openAbilities(Player player) {
@@ -172,7 +172,7 @@ public final class MaceMenuManager implements Listener {
             "&7Your Soul Mace cannot lose durability.",
             "&aActive at all levels"));
         inv.setItem(36, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openUpgrades(Player player) {
@@ -199,7 +199,7 @@ public final class MaceMenuManager implements Listener {
             "&f" + maces.getUpgradePoints(id) + " &7available",
             "&7Earn one whenever your mace levels up."));
         inv.setItem(36, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     private void addUpgrade(Inventory inv, int slot, UUID id, String key, Material icon,
@@ -227,7 +227,7 @@ public final class MaceMenuManager implements Listener {
             "&bLevel-Up Sounds", "&7Play a sound when you level up.",
             sounds ? "&aEnabled" : "&cDisabled", "&eClick to toggle"));
         inv.setItem(22, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openAdmin(Player player) {
@@ -239,7 +239,7 @@ public final class MaceMenuManager implements Listener {
             "&7Data storage: &fplayers.yml", "&7Progression: &fPermanent",
             "&7Version: &f" + plugin.getDescription().getVersion()));
         inv.setItem(22, backItem());
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     @EventHandler
@@ -306,23 +306,41 @@ public final class MaceMenuManager implements Listener {
 
     private void openAnimated(Player player, Inventory inv) {
         player.openInventory(inv);
-        player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.45f);
-        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.35f, 1.15f);
-        Material[] pulse = {Material.CYAN_STAINED_GLASS_PANE, Material.BLUE_STAINED_GLASS_PANE,
-            Material.LIGHT_BLUE_STAINED_GLASS_PANE, Material.BLUE_STAINED_GLASS_PANE};
-        for (int step = 0; step < pulse.length; step++) {
-            final int frame = step;
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (!player.isOnline() || player.getOpenInventory().getTopInventory() != inv) return;
-                ItemStack pane = item(pulse[frame], " ");
-                for (int slot = 0; slot < inv.getSize(); slot++) {
-                    if (slot < 9 || slot >= inv.getSize() - 9 || slot % 9 == 0 || slot % 9 == 8) {
-                        inv.setItem(slot, pane);
-                    }
-                }
-                player.updateInventory();
-            }, 2L + step * 3L);
-        }
+        player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.4f, 1.5f);
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.3f, 1.2f);
+
+        // A continuous light sweep travels around the frame until the player leaves this menu.
+        Material[] wave = {Material.BLUE_STAINED_GLASS_PANE, Material.BLUE_STAINED_GLASS_PANE,
+            Material.CYAN_STAINED_GLASS_PANE, Material.LIGHT_BLUE_STAINED_GLASS_PANE,
+            Material.WHITE_STAINED_GLASS_PANE, Material.LIGHT_BLUE_STAINED_GLASS_PANE,
+            Material.CYAN_STAINED_GLASS_PANE, Material.BLUE_STAINED_GLASS_PANE};
+        int[] phase = {0};
+        final org.bukkit.scheduler.BukkitTask[] animation = new org.bukkit.scheduler.BukkitTask[1];
+        animation[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!player.isOnline() || player.getOpenInventory().getTopInventory() != inv) {
+                animation[0].cancel();
+                return;
+            }
+            int rows = inv.getSize() / 9;
+            for (int slot = 0; slot < inv.getSize(); slot++) {
+                int border = borderIndex(slot, rows);
+                if (border < 0) continue;
+                int colorIndex = Math.floorMod(border - phase[0], wave.length);
+                inv.setItem(slot, item(wave[colorIndex], " "));
+            }
+            phase[0]++;
+            player.updateInventory();
+        }, 0L, 3L);
+    }
+
+    private int borderIndex(int slot, int rows) {
+        int row = slot / 9;
+        int column = slot % 9;
+        if (row == 0) return column;
+        if (row == rows - 1) return 9 + (rows - 2) + (8 - column);
+        if (column == 8) return 9 + row - 1;
+        if (column == 0) return 9 + (rows - 2) + 9 + (rows - 2 - row);
+        return -1;
     }
 
     private Inventory menu(Player player, int size, String title) {
