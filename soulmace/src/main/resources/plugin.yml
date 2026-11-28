@@ -7,9 +7,8 @@ description: Permanent kill-powered mace progression for the Jett SMP.
 commands:
   soulmace:
     description: View your Soul Mace progression.
-    usage: /soulmace
-    aliases: [smace, mace]
     usage: /soulmace [shop|reload|test]
+    aliases: [smace, mace]
 permissions:
   jettmace.admin:
     description: Allows administrative Soul Mace commands.
