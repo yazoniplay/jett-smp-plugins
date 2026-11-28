@@ -43,6 +43,7 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(14, item(Material.NETHER_STAR, "&b&lMilestones", "&7Track your permanent achievements.", "&eClick to open"));
         inv.setItem(16, item(Material.PLAYER_HEAD, "&9&lLeaderboard", "&7See the top mace hunters.", "&eClick to open"));
         inv.setItem(20, item(Material.BLAZE_POWDER, "&3&lAbilities", "&7View your active mace traits.", "&eClick to open"));
+        inv.setItem(22, item(Material.SMITHING_TABLE, "&b&lUpgrade Workshop", "&7Spend upgrade points on permanent perks.", "&eClick to open"));
         inv.setItem(31, item(Material.COMPARATOR, "&3&lSettings", "&7Personalise notifications and sounds.", "&eClick to open"));
         if (player.hasPermission("jettmace.admin")) {
             inv.setItem(40, item(Material.COMMAND_BLOCK, "&c&lAdmin Panel", "&7Plugin controls and diagnostics.", "&eClick to open"));
@@ -56,7 +57,7 @@ public final class MaceMenuManager implements Listener {
         int level = maces.getLevel(player.getUniqueId());
         int xp = maces.getXp(player.getUniqueId());
         int needed = maces.getXpRequired(level);
-        double bonus = maces.getDamageBonus(level);
+        double bonus = maces.getDamageBonus(player.getUniqueId());
         inv.setItem(4, item(Material.MACE, "&b&lSOUL MACE &8• &fLevel " + level,
             "&7Bound permanently to you.", "&7Unbreakable &8• &7Owner-locked"));
         inv.setItem(11, item(Material.PLAYER_HEAD, "&bKills", "&f" + maces.getKills(player.getUniqueId()),
@@ -168,6 +169,46 @@ public final class MaceMenuManager implements Listener {
         player.openInventory(inv);
     }
 
+    public void openUpgrades(Player player) {
+        Inventory inv = menu(player, 45, "&0Soul Mace &8| &bUpgrade Workshop");
+        fillFrame(inv);
+        UUID id = player.getUniqueId();
+        inv.setItem(4, item(Material.SMITHING_TABLE, "&b&lSOUL UPGRADE WORKSHOP",
+            "&7Spend points earned from mace level-ups.",
+            "&7Available points: &b" + maces.getUpgradePoints(id),
+            "&8Purchases are permanent."));
+        addUpgrade(inv, 11, id, "power", Material.DIAMOND_SWORD, "&b&lSoul Power",
+            "&7+" + format(maces.getUpgradeLevel(id, "power") * 1.5) + "% mace damage",
+            "&7Each rank adds &b1.5%&7 damage.");
+        addUpgrade(inv, 13, id, "harvest", Material.EXPERIENCE_BOTTLE, "&b&lSoul Harvest",
+            "&7+" + (maces.getUpgradeLevel(id, "harvest") * 2) + " XP per kill",
+            "&7Each rank adds &b2 XP&7 per player kill.");
+        addUpgrade(inv, 15, id, "guard", Material.SHIELD, "&b&lSoul Guard",
+            "&7" + maces.getUpgradeLevel(id, "guard") + "% less incoming damage",
+            "&7Each rank reduces damage by &b1%&7 while carrying your mace.");
+        addUpgrade(inv, 22, id, "momentum", Material.FEATHER, "&b&lSoul Momentum",
+            "&7+" + format(maces.getUpgradeLevel(id, "momentum") * 0.5) + "% damage per 5 streak",
+            "&7Each rank adds &b0.5%&7 damage per 5-kill streak.");
+        inv.setItem(31, item(Material.AMETHYST_SHARD, "&bUpgrade Points",
+            "&f" + maces.getUpgradePoints(id) + " &7available",
+            "&7Earn one whenever your mace levels up."));
+        inv.setItem(36, backItem());
+        player.openInventory(inv);
+    }
+
+    private void addUpgrade(Inventory inv, int slot, UUID id, String key, Material icon,
+                            String name, String effect, String description) {
+        int rank = maces.getUpgradeLevel(id, key);
+        int max = key.equals("momentum") ? 5 : 10;
+        int cost = maces.getUpgradeCost(id, key);
+        boolean capped = rank >= max;
+        boolean affordable = maces.getUpgradePoints(id) >= cost;
+        inv.setItem(slot, item(capped ? Material.NETHER_STAR : affordable ? icon : Material.GRAY_DYE,
+            name, "&7Rank: &b" + rank + "&8/&b" + max, effect, description,
+            capped ? "&aMAX RANK REACHED" : "&7Next rank cost: &b" + cost + " point(s)",
+            capped ? "&8Fully upgraded" : affordable ? "&eClick to purchase" : "&cNot enough points"));
+    }
+
     public void openSettings(Player player) {
         Inventory inv = menu(player, 27, "&0Soul Mace &8| &bSettings");
         fillFrame(inv);
@@ -210,9 +251,29 @@ public final class MaceMenuManager implements Listener {
                 case 14 -> openMilestones(player);
                 case 16 -> openLeaderboard(player);
                 case 20 -> openAbilities(player);
+                case 22 -> openUpgrades(player);
                 case 31 -> openSettings(player);
                 case 40 -> { if (player.hasPermission("jettmace.admin")) openAdmin(player); }
                 default -> { }
+            }
+        } else if (title.endsWith("Upgrade Workshop")) {
+            String upgrade = switch (slot) {
+                case 11 -> "power";
+                case 13 -> "harvest";
+                case 15 -> "guard";
+                case 22 -> "momentum";
+                default -> "";
+            };
+            if (!upgrade.isEmpty()) {
+                if (maces.purchaseUpgrade(player.getUniqueId(), upgrade)) {
+                    player.playSound(player.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 0.8f, 1.2f);
+                } else {
+                    player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.8f);
+                    player.sendMessage(color(PREFIX + "&cYou need more upgrade points or this upgrade is maxed."));
+                }
+                openUpgrades(player);
+            } else if (slot == 36) {
+                openMain(player);
             }
         } else if (slot == 36 || slot == 49 || slot == 22 && (title.endsWith("Settings") || title.endsWith("Admin") || title.endsWith("Abilities"))) {
             if (title.endsWith("Main Menu")) return;
