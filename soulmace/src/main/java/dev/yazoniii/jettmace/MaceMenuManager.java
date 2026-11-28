@@ -152,20 +152,29 @@ public final class MaceMenuManager implements Listener {
     }
 
     public void openAbilities(Player player) {
-        Inventory inv = menu(player, 27, "&0Soul Mace &8| &bAbilities");
+        Inventory inv = menu(player, 45, "&0Soul Mace &8| &bAbilities");
         fillFrame(inv);
         int level = maces.getLevel(player.getUniqueId());
         inv.setItem(11, item(Material.IRON_SWORD, "&b&lSoul Force",
             "&7Permanent damage scaling while holding your Soul Mace.",
             "&7Current bonus: &a+" + format(maces.getDamageBonus(level)) + "%",
             "&7Scales with every mace level."));
-        inv.setItem(13, item(Material.BEDROCK, "&b&lOwner's Bond",
+        inv.setItem(13, item(Material.EXPERIENCE_BOTTLE, "&b&lSoul Harvest",
+            "&7Upgrade rank: &f" + maces.getUpgradeLevel(player.getUniqueId(), "harvest"),
+            "&7Bonus: &b+" + (maces.getUpgradeLevel(player.getUniqueId(), "harvest") * 2) + " XP &7per kill."));
+        inv.setItem(15, item(Material.SHIELD, "&b&lSoul Guard",
+            "&7Upgrade rank: &f" + maces.getUpgradeLevel(player.getUniqueId(), "guard"),
+            "&7Damage reduction: &b" + maces.getUpgradeLevel(player.getUniqueId(), "guard") + "%"));
+        inv.setItem(20, item(Material.FEATHER, "&b&lSoul Momentum",
+            "&7Upgrade rank: &f" + maces.getUpgradeLevel(player.getUniqueId(), "momentum"),
+            "&7Bonus damage grows every 5 kills in your streak."));
+        inv.setItem(22, item(Material.BEDROCK, "&b&lOwner's Bond",
             "&7Your mace is bound to your UUID.",
             "&aActive at all levels", "&7Other players cannot pick it up."));
-        inv.setItem(15, item(Material.ANVIL, "&b&lUnbreakable",
+        inv.setItem(24, item(Material.ANVIL, "&b&lUnbreakable",
             "&7Your Soul Mace cannot lose durability.",
             "&aActive at all levels"));
-        inv.setItem(22, backItem());
+        inv.setItem(36, backItem());
         player.openInventory(inv);
     }
 
