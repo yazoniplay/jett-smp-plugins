@@ -3,6 +3,7 @@ package dev.yazoniii.jettmace;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -32,42 +33,171 @@ public final class SoulEnchantManager implements Listener {
             new ShopEntry(Material.COOKED_BEEF, 8, 8, "&6Steak", "&7A reliable food supply."),
             new ShopEntry(Material.GOLDEN_CARROT, 12, 8, "&eGolden Carrots", "&7Premium food with strong saturation."),
             new ShopEntry(Material.GOLDEN_APPLE, 28, 2, "&6Golden Apple", "&7A clutch survival snack."),
+            new ShopEntry(Material.ENCHANTED_GOLDEN_APPLE, 240, 1, "&6&lEnchanted Golden Apple", "&7An extremely rare survival item."),
             new ShopEntry(Material.BAKED_POTATO, 5, 16, "&6Baked Potatoes", "&7Simple food for long sessions."),
-            new ShopEntry(Material.COOKED_CHICKEN, 7, 8, "&fCooked Chicken", "&7A quick food refill.")
+            new ShopEntry(Material.COOKED_CHICKEN, 7, 8, "&fCooked Chicken", "&7A quick food refill."),
+            new ShopEntry(Material.COOKED_PORKCHOP, 8, 8, "&dCooked Porkchop", "&7A hearty meal."),
+            new ShopEntry(Material.COOKED_MUTTON, 7, 8, "&fCooked Mutton", "&7A filling meal."),
+            new ShopEntry(Material.COOKED_RABBIT, 9, 8, "&fCooked Rabbit", "&7A less common cooked meal."),
+            new ShopEntry(Material.COOKED_COD, 6, 8, "&bCooked Cod", "&7Freshly cooked fish."),
+            new ShopEntry(Material.COOKED_SALMON, 8, 8, "&bCooked Salmon", "&7A nutritious fish meal."),
+            new ShopEntry(Material.BREAD, 5, 16, "&6Bread", "&7A classic food staple."),
+            new ShopEntry(Material.PUMPKIN_PIE, 7, 8, "&6Pumpkin Pie", "&7A sweet slice."),
+            new ShopEntry(Material.COOKIE, 4, 16, "&6Cookies", "&7A quick snack."),
+            new ShopEntry(Material.CAKE, 18, 1, "&fCake", "&7A whole cake for sharing."),
+            new ShopEntry(Material.MELON_SLICE, 3, 16, "&aMelon Slices", "&7A refreshing snack."),
+            new ShopEntry(Material.SWEET_BERRIES, 4, 16, "&cSweet Berries", "&7A handful of berries."),
+            new ShopEntry(Material.GLOW_BERRIES, 6, 16, "&6Glow Berries", "&7A glowing little snack."),
+            new ShopEntry(Material.CARROT, 4, 16, "&6Carrots", "&7Fresh carrots."),
+            new ShopEntry(Material.POTATO, 3, 16, "&ePotatoes", "&7Cook them or plant them."),
+            new ShopEntry(Material.BEETROOT, 3, 16, "&cBeetroot", "&7Fresh beetroot."),
+            new ShopEntry(Material.BEETROOT_SOUP, 8, 1, "&cBeetroot Soup", "&7A warm bowl of soup."),
+            new ShopEntry(Material.MUSHROOM_STEW, 8, 1, "&6Mushroom Stew", "&7A filling bowl of stew."),
+            new ShopEntry(Material.RABBIT_STEW, 12, 1, "&6Rabbit Stew", "&7A hearty stew."),
+            new ShopEntry(Material.SUSPICIOUS_STEW, 14, 1, "&dSuspicious Stew", "&7A stew with a mysterious effect."),
+            new ShopEntry(Material.DRIED_KELP, 3, 32, "&2Dried Kelp", "&7A compact snack."),
+            new ShopEntry(Material.CHORUS_FRUIT, 12, 8, "&dChorus Fruit", "&7A strange teleporting fruit."),
+            new ShopEntry(Material.POISONOUS_POTATO, 2, 8, "&aPoisonous Potato", "&7Probably do not eat this."),
+            new ShopEntry(Material.ROTTEN_FLESH, 2, 16, "&7Rotten Flesh", "&7Not exactly gourmet."),
+            new ShopEntry(Material.SPIDER_EYE, 5, 8, "&4Spider Eyes", "&7An ingredient for brewing.")
         ),
         "misc", List.of(
             new ShopEntry(Material.ENDER_PEARL, 14, 4, "&5Ender Pearls", "&7Quick repositioning."),
             new ShopEntry(Material.EXPERIENCE_BOTTLE, 10, 8, "&bBottle o' Enchanting", "&7A little extra experience."),
             new ShopEntry(Material.FIREWORK_ROCKET, 9, 8, "&cFirework Rockets", "&7Useful for elytra travel."),
             new ShopEntry(Material.NAME_TAG, 18, 1, "&eName Tag", "&7Give a mob a name."),
-            new ShopEntry(Material.LEAD, 8, 2, "&fLead", "&7Move passive mobs around.")
+            new ShopEntry(Material.LEAD, 8, 2, "&fLead", "&7Move passive mobs around."),
+            new ShopEntry(Material.SADDLE, 28, 1, "&6Saddle", "&7Ride horses and other mobs."),
+            new ShopEntry(Material.ELYTRA, 320, 1, "&bElytra", "&7Take to the skies."),
+            new ShopEntry(Material.TOTEM_OF_UNDYING, 180, 1, "&eTotem of Undying", "&7A powerful emergency save."),
+            new ShopEntry(Material.SHULKER_BOX, 85, 1, "&dShulker Box", "&7Portable storage."),
+            new ShopEntry(Material.ENDER_CHEST, 55, 1, "&5Ender Chest", "&7Access your personal storage."),
+            new ShopEntry(Material.BUNDLE, 20, 1, "&6Bundle", "&7Keep small items together."),
+            new ShopEntry(Material.COMPASS, 8, 1, "&fCompass", "&7Find your way."),
+            new ShopEntry(Material.RECOVERY_COMPASS, 45, 1, "&bRecovery Compass", "&7Track your last death location."),
+            new ShopEntry(Material.CLOCK, 8, 1, "&eClock", "&7Keep track of the day."),
+            new ShopEntry(Material.SPYGLASS, 16, 1, "&bSpyglass", "&7See distant details."),
+            new ShopEntry(Material.MAP, 12, 1, "&fEmpty Map", "&7Map the world around you."),
+            new ShopEntry(Material.WRITABLE_BOOK, 12, 1, "&fBook and Quill", "&7Write down your plans."),
+            new ShopEntry(Material.BOOK, 5, 8, "&fBooks", "&7Useful for enchanting."),
+            new ShopEntry(Material.ITEM_FRAME, 8, 4, "&6Item Frames", "&7Display your favourite items."),
+            new ShopEntry(Material.GLOW_ITEM_FRAME, 14, 2, "&eGlow Item Frames", "&7Make displays stand out."),
+            new ShopEntry(Material.PAINTING, 8, 4, "&6Paintings", "&7Decorate your base."),
+            new ShopEntry(Material.ARMOR_STAND, 12, 2, "&fArmor Stands", "&7Display your gear."),
+            new ShopEntry(Material.FLOWER_POT, 5, 4, "&6Flower Pots", "&7Small decorative details."),
+            new ShopEntry(Material.SHEARS, 12, 1, "&fShears", "&7Collect leaves and wool."),
+            new ShopEntry(Material.BUCKET, 10, 1, "&fBucket", "&7Carry liquids and fish."),
+            new ShopEntry(Material.WATER_BUCKET, 18, 1, "&bWater Bucket", "&7A useful travel tool."),
+            new ShopEntry(Material.LAVA_BUCKET, 22, 1, "&6Lava Bucket", "&7A hot utility item."),
+            new ShopEntry(Material.MILK_BUCKET, 14, 1, "&fMilk Bucket", "&7Clear status effects."),
+            new ShopEntry(Material.SNOWBALL, 3, 16, "&fSnowballs", "&7A chilly throwable."),
+            new ShopEntry(Material.EGG, 3, 16, "&fEggs", "&7A simple throwable item."),
+            new ShopEntry(Material.SNOW, 5, 8, "&fSnow", "&7A snow block."),
+            new ShopEntry(Material.SLIME_BALL, 12, 4, "&aSlimeballs", "&7A sticky crafting ingredient."),
+            new ShopEntry(Material.MAGMA_CREAM, 14, 4, "&6Magma Cream", "&7A brewing ingredient."),
+            new ShopEntry(Material.GHAST_TEAR, 25, 2, "&fGhast Tears", "&7A rare brewing ingredient."),
+            new ShopEntry(Material.PHANTOM_MEMBRANE, 18, 2, "&7Phantom Membranes", "&7Repair elytra or brew potions."),
+            new ShopEntry(Material.PRISMARINE_SHARD, 8, 8, "&bPrismarine Shards", "&7An ocean monument material."),
+            new ShopEntry(Material.PRISMARINE_CRYSTALS, 12, 8, "&bPrismarine Crystals", "&7A luminous crafting material.")
         ),
         "mace", List.of(
+            new ShopEntry(Material.MACE, 260, 1, "&b&lMace", "&7The ultimate heavy weapon."),
             new ShopEntry(Material.WIND_CHARGE, 12, 8, "&bWind Charges", "&7Movement and mace-tech utility."),
             new ShopEntry(Material.BREEZE_ROD, 24, 2, "&3Breeze Rods", "&7A key mace-crafting ingredient."),
-            new ShopEntry(Material.HEAVY_CORE, 180, 1, "&8Heavy Core", "&7A rare mace component.")
+            new ShopEntry(Material.HEAVY_CORE, 180, 1, "&8Heavy Core", "&7A rare mace component."),
+            new ShopEntry(Material.TRIAL_KEY, 35, 1, "&eTrial Key", "&7Unlock a trial vault."),
+            new ShopEntry(Material.OMINOUS_TRIAL_KEY, 85, 1, "&5Ominous Trial Key", "&7A key to an ominous trial."),
+            new ShopEntry(Material.BREEZE_SPAWN_EGG, 90, 1, "&bBreeze Spawn Egg", "&7A rare breeze egg."),
+            new ShopEntry(Material.OMINOUS_BOTTLE, 55, 1, "&5Ominous Bottle", "&7Begin an ominous trial."),
+            new ShopEntry(Material.WIND_CHARGE, 12, 16, "&bWind Charge Bundle", "&7Extra wind charges for chaining jumps."),
+            new ShopEntry(Material.IRON_BLOCK, 35, 4, "&fIron Blocks", "&7A mace crafting resource."),
+            new ShopEntry(Material.COPPER_BLOCK, 14, 8, "&6Copper Blocks", "&7A useful building and crafting material."),
+            new ShopEntry(Material.ANVIL, 45, 1, "&8Anvil", "&7Repair and combine equipment."),
+            new ShopEntry(Material.GRINDSTONE, 18, 1, "&7Grindstone", "&7Remove enchantments."),
+            new ShopEntry(Material.SMITHING_TABLE, 22, 1, "&6Smithing Table", "&7Upgrade equipment."),
+            new ShopEntry(Material.ENCHANTING_TABLE, 65, 1, "&5Enchanting Table", "&7Enchant your gear.")
         ),
-        "blocks", List.of(
-            new ShopEntry(Material.COBBLESTONE, 2, 32, "&7Cobblestone", "&7A basic building block."),
-            new ShopEntry(Material.OAK_PLANKS, 3, 32, "&6Oak Planks", "&7Warm building material."),
-            new ShopEntry(Material.GLASS, 5, 16, "&fGlass", "&7Clean windows and details."),
-            new ShopEntry(Material.OBSIDIAN, 16, 8, "&5Obsidian", "&7Strong and blast resistant."),
-            new ShopEntry(Material.GLOWSTONE, 10, 8, "&eGlowstone", "&7Bright decorative lighting."),
-            new ShopEntry(Material.END_STONE, 8, 16, "&dEnd Stone", "&7A distinct pale building block.")
-        ),
+        "blocks", createBlockEntries(),
         "combat", List.of(
             new ShopEntry(Material.SHIELD, 22, 1, "&fShield", "&7A defensive off-hand option."),
             new ShopEntry(Material.ARROW, 5, 16, "&7Arrows", "&7Ammunition for ranged weapons."),
             new ShopEntry(Material.CROSSBOW, 35, 1, "&6Crossbow", "&7A ranged combat tool."),
-            new ShopEntry(Material.TRIDENT, 95, 1, "&bTrident", "&7A rare multi-purpose weapon.")
+            new ShopEntry(Material.TRIDENT, 95, 1, "&bTrident", "&7A rare multi-purpose weapon."),
+            new ShopEntry(Material.BOW, 28, 1, "&6Bow", "&7A reliable ranged weapon."),
+            new ShopEntry(Material.SPECTRAL_ARROW, 12, 8, "&eSpectral Arrows", "&7Reveal targets."),
+            new ShopEntry(Material.TIPPED_ARROW, 18, 8, "&dTipped Arrows", "&7Arrows with potion effects."),
+            new ShopEntry(Material.IRON_SWORD, 22, 1, "&fIron Sword", "&7A dependable sword."),
+            new ShopEntry(Material.DIAMOND_SWORD, 85, 1, "&bDiamond Sword", "&7A powerful blade."),
+            new ShopEntry(Material.NETHERITE_SWORD, 240, 1, "&5Netherite Sword", "&7Top-tier sword material."),
+            new ShopEntry(Material.IRON_CHESTPLATE, 30, 1, "&fIron Chestplate", "&7Solid chest protection."),
+            new ShopEntry(Material.DIAMOND_CHESTPLATE, 110, 1, "&bDiamond Chestplate", "&7Strong chest protection."),
+            new ShopEntry(Material.NETHERITE_CHESTPLATE, 280, 1, "&5Netherite Chestplate", "&7Top-tier chest protection."),
+            new ShopEntry(Material.IRON_HELMET, 18, 1, "&fIron Helmet", "&7Basic head protection."),
+            new ShopEntry(Material.DIAMOND_HELMET, 65, 1, "&bDiamond Helmet", "&7Strong head protection."),
+            new ShopEntry(Material.NETHERITE_HELMET, 180, 1, "&5Netherite Helmet", "&7Top-tier head protection."),
+            new ShopEntry(Material.IRON_LEGGINGS, 26, 1, "&fIron Leggings", "&7Basic leg protection."),
+            new ShopEntry(Material.DIAMOND_LEGGINGS, 90, 1, "&bDiamond Leggings", "&7Strong leg protection."),
+            new ShopEntry(Material.IRON_BOOTS, 16, 1, "&fIron Boots", "&7Basic foot protection."),
+            new ShopEntry(Material.DIAMOND_BOOTS, 58, 1, "&bDiamond Boots", "&7Strong foot protection.")
         ),
         "tools", List.of(
             new ShopEntry(Material.IRON_PICKAXE, 24, 1, "&fIron Pickaxe", "&7Reliable mining tool."),
             new ShopEntry(Material.IRON_AXE, 22, 1, "&fIron Axe", "&7A sturdy utility tool."),
             new ShopEntry(Material.IRON_SHOVEL, 14, 1, "&fIron Shovel", "&7For clearing terrain."),
-            new ShopEntry(Material.SHEARS, 12, 1, "&fShears", "&7Useful for leaves and wool.")
+            new ShopEntry(Material.DIAMOND_PICKAXE, 85, 1, "&bDiamond Pickaxe", "&7Fast and durable mining."),
+            new ShopEntry(Material.DIAMOND_AXE, 78, 1, "&bDiamond Axe", "&7A powerful utility tool."),
+            new ShopEntry(Material.DIAMOND_SHOVEL, 45, 1, "&bDiamond Shovel", "&7A fast shovel."),
+            new ShopEntry(Material.NETHERITE_PICKAXE, 220, 1, "&5Netherite Pickaxe", "&7Top-tier mining tool."),
+            new ShopEntry(Material.NETHERITE_AXE, 200, 1, "&5Netherite Axe", "&7Top-tier utility tool."),
+            new ShopEntry(Material.NETHERITE_SHOVEL, 150, 1, "&5Netherite Shovel", "&7Top-tier shovel."),
+            new ShopEntry(Material.IRON_HOE, 16, 1, "&fIron Hoe", "&7A farming tool."),
+            new ShopEntry(Material.DIAMOND_HOE, 55, 1, "&bDiamond Hoe", "&7A durable farming tool."),
+            new ShopEntry(Material.NETHERITE_HOE, 140, 1, "&5Netherite Hoe", "&7Top-tier farming tool."),
+            new ShopEntry(Material.FISHING_ROD, 18, 1, "&bFishing Rod", "&7Catch fish and pull targets."),
+            new ShopEntry(Material.FLINT_AND_STEEL, 14, 1, "&6Flint and Steel", "&7Light portals and campfires."),
+            new ShopEntry(Material.CARROT_ON_A_STICK, 16, 1, "&6Carrot on a Stick", "&7Steer a pig."),
+            new ShopEntry(Material.WARPED_FUNGUS_ON_A_STICK, 16, 1, "&3Warped Fungus on a Stick", "&7Steer a strider."),
+            new ShopEntry(Material.BRUSH, 22, 1, "&6Brush", "&7Uncover suspicious blocks."),
+            new ShopEntry(Material.CLOCK, 8, 1, "&eClock", "&7Track the day."),
+            new ShopEntry(Material.SHEARS, 12, 1, "&fShears", "&7Collect wool and leaves."),
+            new ShopEntry(Material.TURTLE_HELMET, 45, 1, "&aTurtle Shell", "&7A unique helmet.")
         )
     );
+
+    private static List<ShopEntry> createBlockEntries() {
+        Set<String> excluded = Set.of(
+            "AIR", "CAVE_AIR", "VOID_AIR", "BEDROCK", "BARRIER", "STRUCTURE_BLOCK",
+            "STRUCTURE_VOID", "JIGSAW", "COMMAND_BLOCK", "CHAIN_COMMAND_BLOCK",
+            "REPEATING_COMMAND_BLOCK", "SPAWNER", "TRIAL_SPAWNER", "VAULT",
+            "END_PORTAL", "END_GATEWAY", "MOVING_PISTON", "PISTON_HEAD", "LIGHT",
+            "REINFORCED_DEEPSLATE", "DEBUG_STICK"
+        );
+        return java.util.Arrays.stream(Material.values())
+            .filter(Material::isBlock)
+            .filter(Material::isItem)
+            .filter(material -> !excluded.contains(material.name()))
+            .sorted(java.util.Comparator.comparing(Material::name))
+            .map(material -> {
+                String raw = material.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+                String display = java.util.Arrays.stream(raw.split(" "))
+                    .map(word -> word.isEmpty() ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1))
+                    .collect(java.util.stream.Collectors.joining(" "));
+                int price = blockPrice(material.name());
+                int amount = material.getMaxStackSize() >= 64 ? 16 : Math.max(1, material.getMaxStackSize());
+                return new ShopEntry(material, price, amount, "&f" + display, "&7Building block from the Minecraft block catalogue.");
+            }).toList();
+    }
+
+    private static int blockPrice(String name) {
+        if (name.contains("NETHERITE") || name.contains("ANCIENT_DEBRIS") || name.contains("DIAMOND_BLOCK")) return 36;
+        if (name.contains("EMERALD_BLOCK") || name.contains("GOLD_BLOCK") || name.contains("BEACON")) return 32;
+        if (name.contains("OBSIDIAN") || name.contains("CRYING_OBSIDIAN") || name.contains("END_STONE") || name.contains("PURPUR")) return 18;
+        if (name.contains("COPPER") || name.contains("AMETHYST") || name.contains("QUARTZ") || name.contains("PRISMARINE")) return 12;
+        if (name.contains("GLASS") || name.contains("TERRACOTTA") || name.contains("CONCRETE") || name.contains("WOOL")) return 8;
+        if (name.contains("LOG") || name.contains("WOOD") || name.contains("PLANKS") || name.contains("STEM") || name.contains("HYPHAE")) return 6;
+        if (name.contains("ORE")) return 22;
+        return 3;
+    }
 
     public SoulEnchantManager(JettMacePlugin plugin, MaceManager maces) {
         this.plugin = plugin;
@@ -102,26 +232,35 @@ public final class SoulEnchantManager implements Listener {
         return item(material, name, description, "&8Category: &b" + category.toUpperCase(), "&eClick to browse");
     }
 
-    private void openCategory(Player player, String category) {
+    private void openCategory(Player player, String category) { openCategory(player, category, 0); }
+
+    private void openCategory(Player player, String category, int page) {
         List<ShopEntry> entries = CATEGORIES.get(category);
         if (entries == null) return;
-        Inventory inv = Bukkit.createInventory(new CategoryHolder(category), 54,
+        int pageSize = 14;
+        int pages = Math.max(1, (entries.size() + pageSize - 1) / pageSize);
+        int safePage = Math.max(0, Math.min(page, pages - 1));
+        Inventory inv = Bukkit.createInventory(new CategoryHolder(category, safePage), 54,
             color("&0Marketplace &8| " + categoryTitle(category)));
         fillFrame(inv);
         inv.setItem(4, item(Material.NETHER_STAR, "&b&l" + categoryTitle(category).toUpperCase(),
             "&7Spend Soul Essence on server supplies.",
             "&7Balance: &d" + maces.getEssence(player.getUniqueId()),
+            "&7Page: &f" + (safePage + 1) + "&7/&f" + pages,
             "&8Click an item to purchase it."));
         int[] slots = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
-        for (int i = 0; i < entries.size(); i++) {
+        int first = safePage * pageSize;
+        for (int i = first; i < Math.min(first + pageSize, entries.size()); i++) {
             ShopEntry entry = entries.get(i);
-            inv.setItem(slots[i], item(entry.material(), entry.name(), entry.description(),
+            inv.setItem(slots[i - first], item(entry.material(), entry.name(), entry.description(),
                 "&7Quantity: &f" + entry.amount(), "&7Price: &d" + entry.price() + " Soul Essence",
                 maces.getEssence(player.getUniqueId()) >= entry.price() ? "&aClick to purchase" : "&cNot enough Essence"));
         }
         inv.setItem(49, item(Material.AMETHYST_SHARD, "&dBalance: &f" + maces.getEssence(player.getUniqueId()),
             "&7Soul Essence available."));
         inv.setItem(45, item(Material.ARROW, "&b&lBack to Marketplace", "&7Return to all categories."));
+        if (safePage > 0) inv.setItem(46, item(Material.SPECTRAL_ARROW, "&b&lPrevious Page", "&7Go to page " + safePage + "."));
+        if (safePage < pages - 1) inv.setItem(53, item(Material.ARROW, "&b&lNext Page", "&7Go to page " + (safePage + 2) + "."));
         player.openInventory(inv);
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
     }
@@ -191,13 +330,24 @@ public final class SoulEnchantManager implements Listener {
                 openMainShop(player);
                 return;
             }
+            if (event.getRawSlot() == 46 && holder.page() > 0) {
+                openCategory(player, holder.category(), holder.page() - 1);
+                return;
+            }
             List<ShopEntry> entries = CATEGORIES.get(holder.category());
+            int pageSize = 14;
+            int pages = entries == null ? 1 : Math.max(1, (entries.size() + pageSize - 1) / pageSize);
+            if (event.getRawSlot() == 53 && holder.page() < pages - 1) {
+                openCategory(player, holder.category(), holder.page() + 1);
+                return;
+            }
             if (entries == null) return;
             int[] slots = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
-            for (int i = 0; i < entries.size(); i++) {
-                if (slots[i] != event.getRawSlot()) continue;
+            int first = holder.page() * pageSize;
+            for (int i = first; i < Math.min(first + pageSize, entries.size()); i++) {
+                if (slots[i - first] != event.getRawSlot()) continue;
                 purchaseEntry(player, entries.get(i));
-                openCategory(player, holder.category());
+                openCategory(player, holder.category(), holder.page());
                 return;
             }
             return;
@@ -314,7 +464,7 @@ public final class SoulEnchantManager implements Listener {
     private static final class MainShopHolder implements InventoryHolder {
         @Override public Inventory getInventory() { return null; }
     }
-    private record CategoryHolder(String category) implements InventoryHolder {
+    private record CategoryHolder(String category, int page) implements InventoryHolder {
         @Override public Inventory getInventory() { return null; }
     }
     private static final class EnchantShopHolder implements InventoryHolder {
