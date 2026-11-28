@@ -1,0 +1,295 @@
+package dev.yazoniii.jettmace;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemDespawnEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerDeathEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class MaceManager implements Listener {
+    private final JavaPlugin plugin;
+    private final NamespacedKey ownerKey;
+    private final File dataFile;
+    private final YamlConfiguration data;
+    private final Map<UUID, Progress> progress = new HashMap<>();
+
+    public MaceManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.ownerKey = new NamespacedKey(plugin, "soul_mace_owner");
+        this.dataFile = new File(plugin.getDataFolder(), "players.yml");
+        this.data = YamlConfiguration.loadConfiguration(dataFile);
+    }
+
+    private Progress getProgress(UUID uuid) {
+        return progress.computeIfAbsent(uuid, id -> {
+            String path = id.toString();
+            return new Progress(
+                data.getInt(path + ".kills", 0),
+                data.getInt(path + ".xp", plugin.getConfig().getInt("starting-xp", 0)),
+                data.getInt(path + ".level", plugin.getConfig().getInt("starting-level", 1)),
+                data.getInt(path + ".streak", 0)
+            );
+        });
+    }
+
+    public void save() {
+        for (Map.Entry<UUID, Progress> entry : progress.entrySet()) {
+            String path = entry.getKey().toString();
+            Progress p = entry.getValue();
+            data.set(path + ".kills", p.kills);
+            data.set(path + ".xp", p.xp);
+            data.set(path + ".level", p.level);
+            data.set(path + ".streak", p.streak);
+        }
+        try {
+            data.save(dataFile);
+        } catch (IOException exception) {
+            plugin.getLogger().severe("Could not save player progression: " + exception.getMessage());
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Bukkit.getScheduler().runTask(plugin, () -> ensureMace(event.getPlayer()));
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        Bukkit.getScheduler().runTask(plugin, () -> ensureMace(event.getPlayer()));
+    }
+
+    private void ensureMace(Player player) {
+        ItemStack found = null;
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (isPlayersMace(item, player.getUniqueId())) {
+                if (found == null) {
+                    found = item;
+                } else {
+                    player.getInventory().remove(item);
+                }
+            }
+        }
+
+        if (found == null) {
+            ItemStack mace = createMace(player);
+            Map<Integer, ItemStack> overflow = player.getInventory().addItem(mace);
+            if (!overflow.isEmpty()) {
+                player.sendMessage(color("&cYour Soul Mace is waiting. Make room in your inventory and rejoin."));
+                return;
+            }
+            found = mace;
+        }
+        updateMace(found, player);
+    }
+
+    private ItemStack createMace(Player player) {
+        ItemStack mace = new ItemStack(Material.MACE);
+        ItemMeta meta = mace.getItemMeta();
+        meta.getPersistentDataContainer().set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
+        mace.setItemMeta(meta);
+        updateMace(mace, player);
+        return mace;
+    }
+
+    private boolean isPlayersMace(ItemStack item, UUID owner) {
+        if (item == null || item.getType() != Material.MACE || !item.hasItemMeta()) return false;
+        String stored = item.getItemMeta().getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING);
+        return owner.toString().equals(stored);
+    }
+
+    private boolean isSoulMace(ItemStack item) {
+        return item != null && item.getType() == Material.MACE && item.hasItemMeta()
+            && item.getItemMeta().getPersistentDataContainer().has(ownerKey, PersistentDataType.STRING);
+    }
+
+    private void updateMace(ItemStack item, Player player) {
+        if (item == null || !item.hasItemMeta()) return;
+        Progress p = getProgress(player.getUniqueId());
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(color(plugin.getConfig().getString("mace-name", "&6&lSoul Mace")));
+        int required = xpForNextLevel(p.level);
+        meta.setLore(java.util.List.of(
+            color("&8A weapon bound to its owner."),
+            color("&7Level: &e" + p.level),
+            color("&7Kills: &c" + p.kills),
+            color("&7XP: &b" + p.xp + "&7/&b" + required),
+            color("&7Kill streak: &d" + p.streak),
+            color("&7Damage bonus: &a+" + String.format(java.util.Locale.US, "%.1f",
+                Math.max(0, p.level - 1) * plugin.getConfig().getDouble("damage-percent-per-level", 2.0)) + "%"),
+            color("&8Every kill strengthens the mace.")
+        ));
+        item.setItemMeta(meta);
+    }
+
+    private int xpForNextLevel(int level) {
+        int base = plugin.getConfig().getInt("base-xp", 50);
+        int perLevel = plugin.getConfig().getInt("xp-per-level", 25);
+        return Math.max(1, base + Math.max(0, level - 1) * perLevel);
+    }
+
+    private void awardKill(Player killer) {
+        Progress p = getProgress(killer.getUniqueId());
+        p.kills++;
+        p.streak++;
+        p.xp += Math.max(0, plugin.getConfig().getInt("xp-per-kill", 10));
+
+        boolean levelled = false;
+        while (p.xp >= xpForNextLevel(p.level)) {
+            p.xp -= xpForNextLevel(p.level);
+            p.level++;
+            levelled = true;
+        }
+
+        for (ItemStack item : killer.getInventory().getContents()) {
+            if (isPlayersMace(item, killer.getUniqueId())) updateMace(item, killer);
+        }
+
+        killer.sendMessage(color("&6Soul Mace &8» &e+" +
+            plugin.getConfig().getInt("xp-per-kill", 10) + " XP &7| &c" + p.kills + " kills"));
+        if (levelled) {
+            killer.sendMessage(color("&6&lSOUL MACE LEVEL UP! &eYour mace is now level " + p.level + "&6."));
+        }
+        save();
+    }
+
+    @EventHandler
+    public void onKill(EntityDeathEvent event) {
+        Player killer = event.getEntity().getKiller();
+        if (killer != null && !killer.getUniqueId().equals(event.getEntity().getUniqueId())) {
+            awardKill(killer);
+        }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        Progress p = getProgress(player.getUniqueId());
+        p.streak = 0;
+
+        event.getDrops().removeIf(item -> isPlayersMace(item, player.getUniqueId()));
+        save();
+    }
+
+    @EventHandler
+    public void onDrop(PlayerDropItemEvent event) {
+        if (isPlayersMace(event.getItemDrop().getItemStack(), event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(color("&cYour Soul Mace is bound to you. You cannot drop it."));
+        }
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (isSoulMace(event.getCurrentItem()) || isSoulMace(event.getCursor())) {
+            if (event.getClickedInventory() != null && event.getClickedInventory() != player.getInventory()) {
+                event.setCancelled(true);
+            }
+            if (event.isShiftClick() && isSoulMace(event.getCurrentItem())) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || !isSoulMace(event.getOldCursor())) return;
+        int topSize = event.getView().getTopInventory().getSize();
+        if (event.getRawSlots().stream().anyMatch(slot -> slot < topSize)) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onPickup(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        ItemStack stack = event.getItem().getItemStack();
+        if (isSoulMace(stack)) {
+            String owner = stack.getItemMeta().getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING);
+            if (!player.getUniqueId().toString().equals(owner)) event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onItemDespawn(ItemDespawnEvent event) {
+        if (isSoulMace(event.getEntity().getItemStack())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onItemDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Item item && isSoulMace(item.getItemStack())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onMaceDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player)) return;
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (!isPlayersMace(hand, player.getUniqueId())) {
+            hand = player.getInventory().getItemInOffHand();
+        }
+        if (!isPlayersMace(hand, player.getUniqueId())) return;
+
+        int level = getProgress(player.getUniqueId()).level;
+        double percent = Math.max(0, plugin.getConfig().getDouble("damage-percent-per-level", 2.0));
+        event.setDamage(event.getDamage() * (1.0 + Math.max(0, level - 1) * percent / 100.0));
+    }
+
+    public void sendStats(Player player) {
+        Progress p = getProgress(player.getUniqueId());
+        player.sendMessage(color("&8&m------------------------------"));
+        player.sendMessage(color("&6&lYOUR SOUL MACE"));
+        player.sendMessage(color("&7Level: &e" + p.level));
+        player.sendMessage(color("&7Kills: &c" + p.kills));
+        player.sendMessage(color("&7XP: &b" + p.xp + "&7/&b" + xpForNextLevel(p.level)));
+        player.sendMessage(color("&7Current streak: &d" + p.streak));
+        player.sendMessage(color("&7Damage bonus: &a+" + String.format(java.util.Locale.US, "%.1f",
+            Math.max(0, p.level - 1) * plugin.getConfig().getDouble("damage-percent-per-level", 2.0)) + "%"));
+        player.sendMessage(color("&8&m------------------------------"));
+    }
+
+    private String color(String input) {
+        return ChatColor.translateAlternateColorCodes('&', input);
+    }
+
+    private static final class Progress {
+        private int kills;
+        private int xp;
+        private int level;
+        private int streak;
+
+        private Progress(int kills, int xp, int level, int streak) {
+            this.kills = kills;
+            this.xp = xp;
+            this.level = Math.max(1, level);
+            this.streak = streak;
+        }
+    }
+}
