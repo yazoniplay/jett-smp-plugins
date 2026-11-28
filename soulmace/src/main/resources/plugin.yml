@@ -9,6 +9,7 @@ commands:
     description: View your Soul Mace progression.
     usage: /soulmace
     aliases: [smace, mace]
+    usage: /soulmace [shop|reload|test]
 permissions:
   jettmace.admin:
     description: Allows administrative Soul Mace commands.

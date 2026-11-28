@@ -15,3 +15,36 @@ damage-percent-per-level: 2.0
 
 # Use legacy ampersand formatting, for example: "&b&lSoul Mace".
 mace-name: "&b&l☠ Soul Mace"
+
+# Live HUD. Set enabled to false to leave the corresponding vanilla UI untouched.
+hud:
+  update-interval-ticks: 10
+  scoreboard:
+    enabled: true
+    title: "&b&l✦ JETT SMP"
+    lines:
+      - "&8&m----------------"
+      - "&f%player%"
+      - "&7Rank: %rank_color%%rank%"
+      - "&7Mace Level: &b%level%"
+      - "&7Kills: &c%kills%"
+      - "&7XP: &b%xp%&7/&b%xp_required%"
+      - "&7Streak: &d%streak%"
+      - "&7Soul Essence: &d%essence%"
+      - "&8 "
+      - "&bplay.jett-smp.net"
+  tablist:
+    enabled: true
+    header:
+      - "&8&m--------------------------------"
+      - "&b&l✦ JETT SMP ✦"
+      - "&3SOUL MACE NETWORK"
+      - "&8&m--------------------------------"
+    footer:
+      - "&8&m--------------------------------"
+      - "&7Player: &f%player%"
+      - "&7Mace: &bLevel %level% &8• &c%kills% kills"
+      - "&7Soul Essence: &d%essence%"
+      - "&bplay.jett-smp.net"
+      - "&8&m--------------------------------"
+    player-name-format: "%rank_color%%player% &8• &b%level%"

@@ -100,6 +100,42 @@ public final class MaceManager implements Listener {
     }
 
     public int getKills(UUID uuid) { return getProgress(uuid).kills; }
+    public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
+    public int getEnchantLevel(UUID uuid, String enchant) {
+        return data.getInt(uuid + ".enchants." + enchant, 0);
+    }
+    public int getEnchantCost(UUID uuid, String enchant) {
+        int rank = getEnchantLevel(uuid, enchant);
+        int base = switch (enchant) {
+            case "rift_edge" -> 18;
+            case "soulfire" -> 22;
+            case "echo_burst" -> 28;
+            default -> 0;
+        };
+        return base * (rank + 1);
+    }
+    public boolean purchaseEnchant(UUID uuid, String enchant) {
+        int max = switch (enchant) {
+            case "rift_edge", "soulfire", "echo_burst" -> 3;
+            default -> 0;
+        };
+        Progress p = getProgress(uuid);
+        int rank = getEnchantLevel(uuid, enchant);
+        int cost = getEnchantCost(uuid, enchant);
+        if (max == 0 || rank >= max || p.essence < cost) return false;
+        p.essence -= cost;
+        data.set(uuid + ".enchants." + enchant, rank + 1);
+        save();
+        return true;
+    }
+    public void refreshMace(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (isPlayersMace(item, player.getUniqueId())) updateMace(item, player);
+        }
+    }
+    public boolean isPlayersMaceItem(ItemStack item, UUID owner) {
+        return isPlayersMace(item, owner);
+    }
 
     public List<UUID> getLeaderboard() {
         List<UUID> ranked = new ArrayList<>();
@@ -131,7 +167,8 @@ public final class MaceManager implements Listener {
         double levelBonus = getDamageBonus(p.level);
         double powerBonus = getUpgradeLevel(uuid, "power") * 1.5;
         double momentumBonus = (p.streak / 5) * getUpgradeLevel(uuid, "momentum") * 0.5;
-        return levelBonus + powerBonus + momentumBonus;
+        double riftBonus = getEnchantLevel(uuid, "rift_edge") * 2.5;
+        return levelBonus + powerBonus + momentumBonus + riftBonus;
     }
 
     public int getUpgradePoints(UUID uuid) {
@@ -185,7 +222,8 @@ public final class MaceManager implements Listener {
                 data.getInt(path + ".xp", plugin.getConfig().getInt("starting-xp", 0)),
                 data.getInt(path + ".level", plugin.getConfig().getInt("starting-level", 1)),
                 data.getInt(path + ".streak", 0),
-                data.getInt(path + ".upgrade-points", 0)
+                data.getInt(path + ".upgrade-points", 0),
+                data.getInt(path + ".essence", 0)
             );
         });
     }
@@ -199,6 +237,7 @@ public final class MaceManager implements Listener {
             data.set(path + ".level", p.level);
             data.set(path + ".streak", p.streak);
             data.set(path + ".upgrade-points", p.upgradePoints);
+            data.set(path + ".essence", p.essence);
         }
         try {
             data.save(dataFile);
@@ -276,6 +315,10 @@ public final class MaceManager implements Listener {
             color("&7Kill streak: &d" + p.streak),
             color("&7Damage bonus: &a+" + String.format(java.util.Locale.US, "%.1f",
                 getDamageBonus(player.getUniqueId())) + "%"),
+            color("&7Soul Essence: &d" + p.essence),
+            color("&7Rift Edge: &b" + getEnchantLevel(player.getUniqueId(), "rift_edge")
+                + " &8| &7Soulfire: &b" + getEnchantLevel(player.getUniqueId(), "soulfire")),
+            color("&7Echo Burst: &b" + getEnchantLevel(player.getUniqueId(), "echo_burst")),
             color("&8Every kill strengthens the mace.")
         ));
         item.setItemMeta(meta);
@@ -292,6 +335,7 @@ public final class MaceManager implements Listener {
         int previousKills = p.kills;
         p.kills++;
         p.streak++;
+        p.essence += 3;
         String achievement = achievementUnlocked(previousKills, p.kills);
         if (achievement != null) {
             showAchievement(killer, achievement);
@@ -530,13 +574,15 @@ public final class MaceManager implements Listener {
         private int level;
         private int streak;
         private int upgradePoints;
+        private int essence;
 
-        private Progress(int kills, int xp, int level, int streak, int upgradePoints) {
+        private Progress(int kills, int xp, int level, int streak, int upgradePoints, int essence) {
             this.kills = kills;
             this.xp = xp;
             this.level = Math.max(1, level);
             this.streak = streak;
             this.upgradePoints = Math.max(0, upgradePoints);
+            this.essence = Math.max(0, essence);
         }
     }
 }

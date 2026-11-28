@@ -9,19 +9,27 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class JettMacePlugin extends JavaPlugin {
     private MaceManager maceManager;
     private MaceMenuManager menus;
+    private SoulHudManager hud;
+    private SoulEnchantManager enchants;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         this.maceManager = new MaceManager(this);
-        this.menus = new MaceMenuManager(this, maceManager);
+        this.enchants = new SoulEnchantManager(this, maceManager);
+        this.menus = new MaceMenuManager(this, maceManager, enchants);
+        this.hud = new SoulHudManager(this, maceManager);
         getServer().getPluginManager().registerEvents(maceManager, this);
         getServer().getPluginManager().registerEvents(menus, this);
+        getServer().getPluginManager().registerEvents(enchants, this);
+        getServer().getPluginManager().registerEvents(hud, this);
+        hud.start();
         getLogger().info("JettMace enabled. Permanent mace progression and menus are ready.");
     }
 
     @Override
     public void onDisable() {
+        if (hud != null) hud.stop();
         if (maceManager != null) maceManager.save();
     }
 
@@ -66,12 +74,17 @@ public final class JettMacePlugin extends JavaPlugin {
             player.sendMessage(color("&7/soulmace test remove &8- &fRemove mannequins in this world"));
             return true;
         }
+        if (args.length == 1 && (args[0].equalsIgnoreCase("shop") || args[0].equalsIgnoreCase("enchants"))) {
+            enchants.openShop(player);
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             if (!player.hasPermission("jettmace.admin")) {
                 player.sendMessage(color("&cYou do not have permission."));
                 return true;
             }
             reloadConfig();
+            if (hud != null) hud.refreshAll();
             player.sendMessage(color("&aJettMace configuration reloaded."));
             return true;
         }

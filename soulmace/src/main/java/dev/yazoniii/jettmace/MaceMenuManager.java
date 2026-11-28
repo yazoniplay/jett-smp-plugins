@@ -27,10 +27,12 @@ public final class MaceMenuManager implements Listener {
     private static final String PREFIX = "&8[&b&lSOUL MACE&8] ";
     private final JettMacePlugin plugin;
     private final MaceManager maces;
+    private final SoulEnchantManager enchants;
 
-    public MaceMenuManager(JettMacePlugin plugin, MaceManager maces) {
+    public MaceMenuManager(JettMacePlugin plugin, MaceManager maces, SoulEnchantManager enchants) {
         this.plugin = plugin;
         this.maces = maces;
+        this.enchants = enchants;
     }
 
     public void openMain(Player player) {
@@ -43,6 +45,7 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(16, item(Material.PLAYER_HEAD, "&9&lLeaderboard", "&7See the top mace hunters.", "&eClick to open"));
         inv.setItem(20, item(Material.BLAZE_POWDER, "&3&lAbilities", "&7View your active mace traits.", "&eClick to open"));
         inv.setItem(22, item(Material.SMITHING_TABLE, "&b&lUpgrade Workshop", "&7Spend upgrade points on permanent perks.", "&eClick to open"));
+        inv.setItem(24, item(Material.ENCHANTED_BOOK, "&d&lSoul Enchant Shop", "&7Buy custom mace enchantments.", "&7Balance: &d" + maces.getEssence(player.getUniqueId()) + " Soul Essence", "&eClick to browse"));
         inv.setItem(31, item(Material.COMPARATOR, "&3&lSettings", "&7Personalise notifications and sounds.", "&eClick to open"));
         if (player.hasPermission("jettmace.admin")) {
             inv.setItem(40, item(Material.COMMAND_BLOCK, "&c&lAdmin Panel", "&7Plugin controls and diagnostics.", "&eClick to open"));
@@ -260,6 +263,7 @@ public final class MaceMenuManager implements Listener {
                 case 16 -> openLeaderboard(player);
                 case 20 -> openAbilities(player);
                 case 22 -> openUpgrades(player);
+                case 24 -> enchants.openShop(player);
                 case 31 -> openSettings(player);
                 case 40 -> { if (player.hasPermission("jettmace.admin")) openAdmin(player); }
                 default -> { }

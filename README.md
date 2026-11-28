@@ -58,3 +58,20 @@ gradle :soulmace:build
 The JAR is created at `soulmace/build/libs/soulmace-1.0.0.jar`. Put it in the server's `plugins` directory and restart the server.
 
 The GitHub Actions workflow builds from `main` and uploads the JAR as the **JettMace** artifact.
+
+
+## Live HUD and custom enchantments
+
+### Scoreboard and tablist
+- Animated, live-updating sidebar with player, rank, level, kills, XP, streak and Soul Essence placeholders.
+- Custom tablist header/footer and coloured player names.
+- Both systems can be independently disabled and their text/layout edited in `config.yml` under `hud.scoreboard` and `hud.tablist`.
+- Supported placeholders: `%player%`, `%rank%`, `%rank_color%`, `%level%`, `%kills%`, `%xp%`, `%xp_required%`, `%streak%`, and `%essence%`.
+
+### Soul Enchant Shop
+- Every legitimate player kill awards **3 Soul Essence**. Existing kills and progression are preserved.
+- Open with `/soulmace shop` or from the main Soul Mace menu.
+- **Rift Edge I-III:** +2.5% mace damage per rank.
+- **Soulfire I-III:** chance to ignite a target on a mace hit.
+- **Echo Burst I-III:** chance to trigger a sonic burst with bonus damage, on a short cooldown.
+- Enchant ranks and Soul Essence are saved in the existing `players.yml`.
