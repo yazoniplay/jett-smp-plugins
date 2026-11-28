@@ -42,6 +42,7 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(12, item(Material.ENCHANTED_BOOK, "&3&lProgression", "&7Explore level milestones and perks.", "&eClick to open"));
         inv.setItem(14, item(Material.NETHER_STAR, "&b&lMilestones", "&7Track your permanent achievements.", "&eClick to open"));
         inv.setItem(16, item(Material.PLAYER_HEAD, "&9&lLeaderboard", "&7See the top mace hunters.", "&eClick to open"));
+        inv.setItem(20, item(Material.BLAZE_POWDER, "&3&lAbilities", "&7View your active mace traits.", "&eClick to open"));
         inv.setItem(31, item(Material.COMPARATOR, "&3&lSettings", "&7Personalise notifications and sounds.", "&eClick to open"));
         if (player.hasPermission("jettmace.admin")) {
             inv.setItem(40, item(Material.COMMAND_BLOCK, "&c&lAdmin Panel", "&7Plugin controls and diagnostics.", "&eClick to open"));
@@ -149,6 +150,24 @@ public final class MaceMenuManager implements Listener {
         player.openInventory(inv);
     }
 
+    public void openAbilities(Player player) {
+        Inventory inv = menu(player, 27, "&0Soul Mace &8| &bAbilities");
+        fillFrame(inv);
+        int level = maces.getLevel(player.getUniqueId());
+        inv.setItem(11, item(Material.IRON_SWORD, "&b&lSoul Force",
+            "&7Permanent damage scaling while holding your Soul Mace.",
+            "&7Current bonus: &a+" + format(maces.getDamageBonus(level)) + "%",
+            "&7Scales with every mace level."));
+        inv.setItem(13, item(Material.BEDROCK, "&b&lOwner's Bond",
+            "&7Your mace is bound to your UUID.",
+            "&aActive at all levels", "&7Other players cannot pick it up."));
+        inv.setItem(15, item(Material.ANVIL, "&b&lUnbreakable",
+            "&7Your Soul Mace cannot lose durability.",
+            "&aActive at all levels"));
+        inv.setItem(22, backItem());
+        player.openInventory(inv);
+    }
+
     public void openSettings(Player player) {
         Inventory inv = menu(player, 27, "&0Soul Mace &8| &bSettings");
         fillFrame(inv);
@@ -190,11 +209,12 @@ public final class MaceMenuManager implements Listener {
                 case 12 -> openProgression(player);
                 case 14 -> openMilestones(player);
                 case 16 -> openLeaderboard(player);
+                case 20 -> openAbilities(player);
                 case 31 -> openSettings(player);
                 case 40 -> { if (player.hasPermission("jettmace.admin")) openAdmin(player); }
                 default -> { }
             }
-        } else if (slot == 36 || slot == 49 || slot == 22 && (title.endsWith("Settings") || title.endsWith("Admin"))) {
+        } else if (slot == 36 || slot == 49 || slot == 22 && (title.endsWith("Settings") || title.endsWith("Admin") || title.endsWith("Abilities"))) {
             if (title.endsWith("Main Menu")) return;
             openMain(player);
         } else if (title.endsWith("Settings")) {
