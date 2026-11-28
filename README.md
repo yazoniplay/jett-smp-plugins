@@ -75,9 +75,9 @@ The GitHub Actions workflow builds from `main` and uploads the JAR as the **Jett
 - Supported placeholders: `%player%`, `%rank%`, `%rank_color%`, `%level%`, `%kills%`, `%xp%`, `%xp_required%`, `%streak%`, and `%essence%`.
 
 ### Soul Trials, awakenings and relics
-- Daily trial: 4 player kills, rewarding 18 Soul Essence and 25 XP by default.
+- Daily trial: a rotating target of 3-5 player kills, rewarding 18 Soul Essence and 25 XP by default.
 - Weekly trial: 15 player kills, rewarding 65 Soul Essence and 90 XP by default.
-- Trial resets use UTC. Rewards are granted once when an objective is completed; no login streak or missed-day penalty is used.
+- Trial resets use UTC. Rewards are granted once when an objective is completed; no login streak or missed-day penalty is used. Test mannequins do not count toward PvP trials.
 - Trial targets and rewards are configurable under `trials` in `config.yml`.
 - Awakening tiers: Dormant, Azure, Astral, Eclipse, Celestial and Sovereign. The five awakened tiers begin at levels 10, 20, 30, 40 and 50.
 - Relics: Azure Heart, Astral Compass, Eclipse Sigil, Celestial Core and Sovereign Crown.
