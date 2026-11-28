@@ -36,6 +36,7 @@ Every player receives a permanent, owner-bound, unbreakable Soul Mace. PvP kills
 
 | Command | Description | Permission |
 |---|---|---|
+| `/shop` | Open the marketplace with food, miscellaneous, mace, blocks, combat, tools and Soul Enchant categories. | Everyone |
 | `/soulmace` | Open the Soul Mace GUI. | Everyone |
 | `/smace` | Alias for `/soulmace`. | Everyone |
 | `/mace` | Alias for `/soulmace`. | Everyone |
@@ -70,8 +71,16 @@ The GitHub Actions workflow builds from `main` and uploads the JAR as the **Jett
 
 ### Soul Enchant Shop
 - Every legitimate player kill awards **3 Soul Essence**. Existing kills and progression are preserved.
-- Open with `/soulmace shop` or from the main Soul Mace menu.
+- Open through `/shop` → Soul Enchant Shop, or directly with `/soulmace enchants`.
 - **Rift Edge I-III:** +2.5% mace damage per rank.
 - **Soulfire I-III:** chance to ignite a target on a mace hit.
 - **Echo Burst I-III:** chance to trigger a sonic burst with bonus damage, on a short cooldown.
 - Enchant ranks and Soul Essence are saved in the existing `players.yml`.
+
+
+### Jett SMP Marketplace
+- `/shop` opens the central marketplace with dedicated category menus.
+- Categories: Food, Miscellaneous, Mace Supplies, Blocks, Combat, Tools and Soul Enchants.
+- Purchases use Soul Essence, awarded for player kills.
+- Each listing shows its quantity and price; purchases validate available inventory space and balance before charging.
+- `/soulmace shop` is also an alias for the marketplace; `/soulmace enchants` opens the enchant forge directly.
