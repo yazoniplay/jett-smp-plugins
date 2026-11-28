@@ -31,6 +31,41 @@ public final class JettMacePlugin extends JavaPlugin {
             sender.sendMessage("This command can only be used by a player.");
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("test")) {
+            if (!player.hasPermission("jettmace.test")) {
+                player.sendMessage(color("&cYou do not have permission to use Soul Mace testing tools."));
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("mannequin")) {
+                maceManager.spawnTestMannequin(player.getLocation());
+                player.sendMessage(color("&bSoul Mace &8» &aTest mannequin spawned. Hit it with your Soul Mace to measure damage."));
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("remove")) {
+                int removed = maceManager.removeTestMannequins(player.getWorld());
+                player.sendMessage(color("&bSoul Mace &8» &aRemoved " + removed + " test mannequin(s) from this world."));
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("give")) {
+                Player target = getServer().getPlayerExact(args[2]);
+                if (target == null) {
+                    player.sendMessage(color("&cThat player is not online."));
+                    return true;
+                }
+                if (maceManager.giveMace(target)) {
+                    player.sendMessage(color("&bSoul Mace &8» &aGave a personal Soul Mace to &f" + target.getName() + "&a."));
+                    target.sendMessage(color("&bSoul Mace &8» &aYou received your owner-bound Soul Mace from an admin."));
+                } else {
+                    player.sendMessage(color("&c" + target.getName() + " already has their Soul Mace or their inventory is full."));
+                }
+                return true;
+            }
+            player.sendMessage(color("&b&lSOUL MACE TEST TOOLS"));
+            player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));
+            player.sendMessage(color("&7/soulmace test mannequin &8- &fSpawn a damage test mannequin"));
+            player.sendMessage(color("&7/soulmace test remove &8- &fRemove mannequins in this world"));
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             if (!player.hasPermission("jettmace.admin")) {
                 player.sendMessage(color("&cYou do not have permission."));
