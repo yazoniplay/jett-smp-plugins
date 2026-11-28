@@ -2,7 +2,7 @@
 starting-level: 1
 starting-xp: 0
 
-# Every kill awards this much XP and increases the permanent kill count.
+# Every player kill awards this much XP and increases permanent kills.
 xp-per-kill: 10
 
 # XP needed for the next level = base-xp + (current-level - 1) * xp-per-level.
@@ -13,4 +13,5 @@ xp-per-level: 25
 # Example: 2.0 means +2% damage per mace level above level 1.
 damage-percent-per-level: 2.0
 
-mace-name: "<gold><bold>☠ Soul Mace</bold></gold>"
+# Use legacy ampersand formatting, for example: "&b&lSoul Mace".
+mace-name: "&b&l☠ Soul Mace"
