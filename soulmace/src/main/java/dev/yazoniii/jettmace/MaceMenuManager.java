@@ -248,6 +248,8 @@ public final class MaceMenuManager implements Listener {
         if (!(event.getView().getTopInventory().getHolder() instanceof MenuHolder)) return;
         event.setCancelled(true);
         if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        // Consistent tactile feedback for every click inside a Soul Mace menu.
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.55f, 1.15f);
         int slot = event.getRawSlot();
         String title = ChatColor.stripColor(event.getView().getTitle());
         if (title.endsWith("Main Menu")) {
