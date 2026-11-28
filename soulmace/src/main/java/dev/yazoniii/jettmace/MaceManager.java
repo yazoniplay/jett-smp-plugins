@@ -41,6 +41,7 @@ public final class MaceManager implements Listener {
     private final JavaPlugin plugin;
     private final NamespacedKey ownerKey;
     private final NamespacedKey mannequinKey;
+    private final NamespacedKey mannequinHealthKey;
     private final File dataFile;
     private final YamlConfiguration data;
     private final Map<UUID, Progress> progress = new HashMap<>();
@@ -49,6 +50,7 @@ public final class MaceManager implements Listener {
         this.plugin = plugin;
         this.ownerKey = new NamespacedKey(plugin, "soul_mace_owner");
         this.mannequinKey = new NamespacedKey(plugin, "soul_mace_test_mannequin");
+        this.mannequinHealthKey = new NamespacedKey(plugin, "soul_mace_test_mannequin_health");
         this.dataFile = new File(plugin.getDataFolder(), "players.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
     }
@@ -64,7 +66,7 @@ public final class MaceManager implements Listener {
 
     public void spawnTestMannequin(Location location) {
         ArmorStand stand = location.getWorld().spawn(location, ArmorStand.class, mannequin -> {
-            mannequin.setCustomName(color("&b&lSOUL MACE TEST MANNEQUIN"));
+            mannequin.setCustomName(color("&b&lSOUL MACE TEST MANNEQUIN &8[&a100&7/&a100 HP&8]"));
             mannequin.setCustomNameVisible(true);
             mannequin.setArms(true);
             mannequin.setBasePlate(false);
@@ -73,6 +75,7 @@ public final class MaceManager implements Listener {
             mannequin.setPersistent(true);
             mannequin.setCanPickupItems(false);
             mannequin.getPersistentDataContainer().set(mannequinKey, PersistentDataType.BYTE, (byte) 1);
+            mannequin.getPersistentDataContainer().set(mannequinHealthKey, PersistentDataType.DOUBLE, 100.0);
         });
     }
 
@@ -379,11 +382,31 @@ public final class MaceManager implements Listener {
             return;
         }
 
-        double damage = event.getDamage();
+        double damage = Math.max(0.1, event.getDamage());
+        var pdc = event.getEntity().getPersistentDataContainer();
+        double health = pdc.getOrDefault(mannequinHealthKey, PersistentDataType.DOUBLE, 100.0);
+        health = Math.max(0.0, health - damage);
+
         player.sendMessage(color("&bSoul Mace Test &8» &fDamage: &b"
             + String.format(java.util.Locale.US, "%.2f", damage)
-            + " &8| &fBonus: &a+" + String.format(java.util.Locale.US, "%.1f",
+            + " &8| &fMannequin HP: &e"
+            + String.format(java.util.Locale.US, "%.1f", health)
+            + "&7/100 &8| &fBonus: &a+" + String.format(java.util.Locale.US, "%.1f",
                 getDamageBonus(player.getUniqueId())) + "%"));
+
+        if (health <= 0.0) {
+            Location respawnAt = event.getEntity().getLocation().clone();
+            event.getEntity().remove();
+            awardKill(player);
+            player.sendMessage(color("&bSoul Mace Test &8» &aMannequin defeated! &7A test kill was added to your permanent Soul Mace stats."));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (respawnAt.getWorld() != null) spawnTestMannequin(respawnAt);
+            }, 40L);
+        } else {
+            pdc.set(mannequinHealthKey, PersistentDataType.DOUBLE, health);
+            event.getEntity().setCustomName(color("&b&lSOUL MACE TEST MANNEQUIN &8[&a"
+                + String.format(java.util.Locale.US, "%.1f", health) + "&7/100 HP&8]"));
+        }
     }
 
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
