@@ -314,7 +314,6 @@ public final class MaceManager implements Listener {
         ItemStack mace = new ItemStack(Material.MACE);
         ItemMeta meta = mace.getItemMeta();
         meta.getPersistentDataContainer().set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
-        meta.setUnbreakable(true);
         mace.setItemMeta(meta);
         updateMace(mace, player);
         return mace;
