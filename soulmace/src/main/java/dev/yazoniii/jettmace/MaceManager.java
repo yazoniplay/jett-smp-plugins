@@ -5,6 +5,9 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -103,6 +106,129 @@ public final class MaceManager implements Listener {
     }
 
     public int getKills(UUID uuid) { return getProgress(uuid).kills; }
+
+    public int getAwakeningTier(UUID uuid) {
+        int level = getLevel(uuid);
+        if (level >= 50) return 5;
+        if (level >= 40) return 4;
+        if (level >= 30) return 3;
+        if (level >= 20) return 2;
+        if (level >= 10) return 1;
+        return 0;
+    }
+
+    public String getAwakeningName(UUID uuid) {
+        return switch (getAwakeningTier(uuid)) {
+            case 1 -> "Azure Awakening";
+            case 2 -> "Astral Awakening";
+            case 3 -> "Eclipse Awakening";
+            case 4 -> "Celestial Awakening";
+            case 5 -> "Sovereign Awakening";
+            default -> "Dormant";
+        };
+    }
+
+    public int getRelicCount(UUID uuid) {
+        int level = getLevel(uuid);
+        int count = 0;
+        for (int milestone : new int[]{10, 20, 30, 40, 50}) if (level >= milestone) count++;
+        return count;
+    }
+
+    public boolean hasRelic(UUID uuid, int index) {
+        int[] milestones = {10, 20, 30, 40, 50};
+        return index >= 0 && index < milestones.length && getLevel(uuid) >= milestones[index];
+    }
+
+    private String dailyDate() {
+        return LocalDate.now(ZoneOffset.UTC).toString();
+    }
+
+    private String weeklyDate() {
+        LocalDate now = LocalDate.now(ZoneOffset.UTC);
+        int week = now.get(WeekFields.ISO.weekOfWeekBasedYear());
+        int year = now.get(WeekFields.ISO.weekBasedYear());
+        return year + "-W" + week;
+    }
+
+    private void prepareTrials(UUID uuid) {
+        String base = uuid + ".trials";
+        String today = dailyDate();
+        if (!today.equals(data.getString(base + ".daily.date", ""))) {
+            data.set(base + ".daily.date", today);
+            data.set(base + ".daily.progress", 0);
+            data.set(base + ".daily.claimed", false);
+        }
+        String week = weeklyDate();
+        if (!week.equals(data.getString(base + ".weekly.date", ""))) {
+            data.set(base + ".weekly.date", week);
+            data.set(base + ".weekly.progress", 0);
+            data.set(base + ".weekly.claimed", false);
+        }
+    }
+
+    public int getDailyTrialTarget() {
+        return Math.max(1, plugin.getConfig().getInt("trials.daily-kills", 4));
+    }
+
+    public int getWeeklyTrialTarget() {
+        return Math.max(getDailyTrialTarget(), plugin.getConfig().getInt("trials.weekly-kills", 15));
+    }
+
+    public int getDailyTrialProgress(UUID uuid) {
+        prepareTrials(uuid);
+        return data.getInt(uuid + ".trials.daily.progress", 0);
+    }
+
+    public int getWeeklyTrialProgress(UUID uuid) {
+        prepareTrials(uuid);
+        return data.getInt(uuid + ".trials.weekly.progress", 0);
+    }
+
+    public boolean isDailyTrialComplete(UUID uuid) {
+        prepareTrials(uuid);
+        return data.getBoolean(uuid + ".trials.daily.claimed", false);
+    }
+
+    public boolean isWeeklyTrialComplete(UUID uuid) {
+        prepareTrials(uuid);
+        return data.getBoolean(uuid + ".trials.weekly.claimed", false);
+    }
+
+    private void updateTrials(Player player, Progress p) {
+        UUID uuid = player.getUniqueId();
+        prepareTrials(uuid);
+        String base = uuid + ".trials";
+        int daily = Math.min(getDailyTrialTarget(), data.getInt(base + ".daily.progress", 0) + 1);
+        data.set(base + ".daily.progress", daily);
+        if (daily >= getDailyTrialTarget() && !data.getBoolean(base + ".daily.claimed", false)) {
+            data.set(base + ".daily.claimed", true);
+            int essence = Math.max(0, plugin.getConfig().getInt("trials.daily-essence", 18));
+            int xp = Math.max(0, plugin.getConfig().getInt("trials.daily-xp", 25));
+            p.essence += essence;
+            p.xp += xp;
+            player.sendTitle(color("&b&lDAILY TRIAL COMPLETE"), color("&f+" + essence + " Soul Essence &8• &b+" + xp + " XP"), 5, 35, 10);
+            player.sendMessage(color("&8[&bSOUL TRIALS&8] &aDaily trial completed. &d+" + essence + " Essence &8• &b+" + xp + " XP"));
+            player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 30, 0.5, 0.7, 0.5, 0.08);
+            player.getWorld().spawnParticle(org.bukkit.Particle.FIREWORK, player.getLocation().add(0, 1, 0), 18, 0.45, 0.6, 0.45, 0.05);
+            if (soundsEnabled(uuid)) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.25f);
+        }
+
+        int weekly = Math.min(getWeeklyTrialTarget(), data.getInt(base + ".weekly.progress", 0) + 1);
+        data.set(base + ".weekly.progress", weekly);
+        if (weekly >= getWeeklyTrialTarget() && !data.getBoolean(base + ".weekly.claimed", false)) {
+            data.set(base + ".weekly.claimed", true);
+            int essence = Math.max(0, plugin.getConfig().getInt("trials.weekly-essence", 65));
+            int xp = Math.max(0, plugin.getConfig().getInt("trials.weekly-xp", 90));
+            p.essence += essence;
+            p.xp += xp;
+            player.sendTitle(color("&d&lWEEKLY TRIAL COMPLETE"), color("&f+" + essence + " Soul Essence &8• &b+" + xp + " XP"), 5, 40, 10);
+            player.sendMessage(color("&8[&bSOUL TRIALS&8] &dWeekly trial completed. &d+" + essence + " Essence &8• &b+" + xp + " XP"));
+            player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 55, 0.7, 0.9, 0.7, 0.1);
+            player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, player.getLocation().add(0, 1, 0), 35, 0.55, 0.8, 0.55, 0.04);
+            if (soundsEnabled(uuid)) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 0.9f);
+        }
+    }
     public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
     public void addEssence(UUID uuid, int amount) {
         if (amount <= 0) return;
@@ -348,6 +474,8 @@ public final class MaceManager implements Listener {
             color("&7Rift Edge: &b" + getEnchantLevel(player.getUniqueId(), "rift_edge")
                 + " &8| &7Soulfire: &b" + getEnchantLevel(player.getUniqueId(), "soulfire")),
             color("&7Echo Burst: &b" + getEnchantLevel(player.getUniqueId(), "echo_burst")),
+            color("&7Awakening: &b" + getAwakeningName(player.getUniqueId())),
+            color("&7Relics: &d" + getRelicCount(player.getUniqueId()) + "&8/&d5"),
             color("&8Every kill strengthens the mace.")
         ));
         item.setItemMeta(meta);
@@ -372,6 +500,16 @@ public final class MaceManager implements Listener {
         int xpAward = Math.max(0, plugin.getConfig().getInt("xp-per-kill", 10))
             + getUpgradeLevel(killer.getUniqueId(), "harvest") * 2;
         p.xp += xpAward;
+        updateTrials(killer, p);
+
+        if (p.streak == 5 || p.streak == 10 || p.streak == 20) {
+            int streakReward = p.streak == 5 ? 5 : p.streak == 10 ? 12 : 25;
+            p.essence += streakReward;
+            killer.sendTitle(color("&d&lSOUL STREAK " + p.streak), color("&f+" + streakReward + " Soul Essence"), 3, 28, 8);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.CRIT, killer.getLocation().add(0, 1, 0), 24 + p.streak, 0.45, 0.65, 0.45, 0.18);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, killer.getLocation().add(0, 1, 0), 12 + p.streak, 0.4, 0.6, 0.4, 0.05);
+            if (soundsEnabled(killer.getUniqueId())) killer.playSound(killer.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f + (p.streak / 20f));
+        }
 
         boolean levelled = false;
         while (p.xp >= xpForNextLevel(p.level)) {
@@ -379,6 +517,16 @@ public final class MaceManager implements Listener {
             p.level++;
             p.upgradePoints++;
             levelled = true;
+            int tier = getAwakeningTier(killer.getUniqueId());
+            if (tier > 0 && (p.level == 10 || p.level == 20 || p.level == 30 || p.level == 40 || p.level == 50)) {
+                int relicIndex = tier - 1;
+                String[] relics = {"Azure Heart", "Astral Compass", "Eclipse Sigil", "Celestial Core", "Sovereign Crown"};
+                String relic = relics[Math.min(relicIndex, relics.length - 1)];
+                killer.sendMessage(color("&8[&bRELIC ARCHIVE&8] &d✦ &fDiscovered: &b&l" + relic));
+                killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, killer.getLocation().add(0, 1, 0), 65, 0.65, 0.9, 0.65, 0.1);
+                killer.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, killer.getLocation().add(0, 1, 0), 45, 0.55, 0.8, 0.55, 0.05);
+                if (soundsEnabled(killer.getUniqueId())) killer.playSound(killer.getLocation(), org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 0.9f, 1.4f);
+            }
         }
 
         for (ItemStack item : killer.getInventory().getContents()) {
@@ -567,6 +715,15 @@ public final class MaceManager implements Listener {
 
         double bonus = getDamageBonus(player.getUniqueId());
         event.setDamage(event.getDamage() * (1.0 + bonus / 100.0));
+        int awakening = getAwakeningTier(player.getUniqueId());
+        if (awakening > 0 && event.getEntity() instanceof org.bukkit.entity.LivingEntity target) {
+            org.bukkit.Particle particle = awakening >= 4 ? org.bukkit.Particle.END_ROD
+                : awakening >= 2 ? org.bukkit.Particle.ENCHANT : org.bukkit.Particle.SOUL;
+            target.getWorld().spawnParticle(particle, target.getLocation().add(0, 1, 0),
+                5 + awakening * 3, 0.22, 0.3, 0.22, 0.02);
+            if (awakening == 5) target.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING,
+                target.getLocation().add(0, 1, 0), 8, 0.25, 0.35, 0.25, 0.03);
+        }
     }
 
     @EventHandler
