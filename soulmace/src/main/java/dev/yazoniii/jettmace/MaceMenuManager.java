@@ -46,6 +46,8 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(20, item(Material.BLAZE_POWDER, "&3&lAbilities", "&7View your active mace traits.", "&eClick to open"));
         inv.setItem(22, item(Material.SMITHING_TABLE, "&b&lUpgrade Workshop", "&7Spend upgrade points on permanent perks.", "&eClick to open"));
         inv.setItem(24, item(Material.ENCHANTED_BOOK, "&d&lSoul Enchant Shop", "&7Buy custom mace enchantments.", "&7Balance: &d" + maces.getEssence(player.getUniqueId()) + " Soul Essence", "&eClick to browse"));
+        inv.setItem(28, item(Material.CLOCK, "&b&lSoul Trials", "&7Daily and weekly objectives.", "&7Earn Essence and XP through play.", "&eClick to view"));
+        inv.setItem(30, item(Material.AMETHYST_SHARD, "&d&lRelic Archive", "&7Collect five awakening relics.", "&7Discovered: &d" + maces.getRelicCount(player.getUniqueId()) + "&8/&d5", "&eClick to explore"));
         inv.setItem(31, item(Material.COMPARATOR, "&3&lSettings", "&7Personalise notifications and sounds.", "&eClick to open"));
         if (player.hasPermission("jettmace.admin")) {
             inv.setItem(40, item(Material.COMMAND_BLOCK, "&c&lAdmin Panel", "&7Plugin controls and diagnostics.", "&eClick to open"));
@@ -61,7 +63,9 @@ public final class MaceMenuManager implements Listener {
         int needed = maces.getXpRequired(level);
         double bonus = maces.getDamageBonus(player.getUniqueId());
         inv.setItem(4, item(Material.MACE, "&b&lSOUL MACE &8• &fLevel " + level,
-            "&7Bound permanently to you.", "&7Unbreakable &8• &7Owner-locked"));
+            "&7Bound permanently to you.", "&7Awakening: &b" + maces.getAwakeningName(player.getUniqueId()),
+            "&7Relics discovered: &d" + maces.getRelicCount(player.getUniqueId()) + "&8/&d5",
+            "&7Owner-locked"));
         inv.setItem(11, item(Material.PLAYER_HEAD, "&bKills", "&f" + maces.getKills(player.getUniqueId()),
             "&7Every player kill adds progression."));
         inv.setItem(13, item(Material.EXPERIENCE_BOTTLE, "&bExperience", "&f" + xp + " &8/ &f" + needed + " XP",
@@ -80,11 +84,11 @@ public final class MaceMenuManager implements Listener {
         int level = maces.getLevel(player.getUniqueId());
         inv.setItem(4, item(Material.ENCHANTED_BOOK, "&b&lPROGRESSION TREE",
             "&7Track the level milestones on your path.", "&7Current level: &b" + level));
-        int[] levels = {2, 5, 10, 15, 20, 30, 40};
+        int[] levels = {2, 5, 10, 15, 20, 30, 40, 50};
         Material[] icons = {Material.IRON_SWORD, Material.SHIELD, Material.FEATHER,
-            Material.DIAMOND, Material.NETHER_STAR, Material.BEACON, Material.DRAGON_BREATH};
-        String[] names = {"Sharpened Core", "Soul Guard", "Momentum", "Deep Reserves",
-            "Hunter's Mark", "Ascendant", "Apex"};
+            Material.DIAMOND, Material.NETHER_STAR, Material.BEACON, Material.DRAGON_BREATH, Material.NETHER_STAR};
+        String[] names = {"Sharpened Core", "Soul Guard", "Azure Awakening", "Deep Reserves",
+            "Astral Awakening", "Eclipse Awakening", "Celestial Awakening", "Sovereign Awakening"};
         for (int i = 0; i < levels.length; i++) {
             boolean unlocked = level >= levels[i];
             inv.setItem(10 + i, item(unlocked ? icons[i] : Material.GRAY_DYE,
@@ -95,7 +99,8 @@ public final class MaceMenuManager implements Listener {
         }
         inv.setItem(31, item(Material.EXPERIENCE_BOTTLE, "&bLevel Progress",
             "&7Current level: &f" + level,
-            "&7XP: &b" + maces.getXp(player.getUniqueId()) + "&7/&b" + maces.getXpRequired(level)));
+            "&7XP: &b" + maces.getXp(player.getUniqueId()) + "&7/&b" + maces.getXpRequired(level),
+            "&7Current awakening: &d" + maces.getAwakeningName(player.getUniqueId())));
         inv.setItem(36, backItem());
         openAnimated(player, inv);
     }
@@ -117,6 +122,70 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(31, item(Material.NETHER_STAR, "&bMilestone Summary",
             "&7Completed: &f" + countCompleted(kills, targets) + "&8/&f" + targets.length,
             "&7Total kills: &b" + kills));
+        inv.setItem(36, backItem());
+        openAnimated(player, inv);
+    }
+
+    public void openTrials(Player player) {
+        UUID id = player.getUniqueId();
+        int dailyTarget = maces.getDailyTrialTarget();
+        int dailyProgress = maces.getDailyTrialProgress(id);
+        int weeklyTarget = maces.getWeeklyTrialTarget();
+        int weeklyProgress = maces.getWeeklyTrialProgress(id);
+        Inventory inv = menu(player, 45, "&0Soul Mace &8| &bSoul Trials");
+        fillFrame(inv);
+        inv.setItem(4, item(Material.CLOCK, "&b&lSOUL TRIALS",
+            "&7Fresh objectives rotate automatically.",
+            "&7Progress is saved across restarts.",
+            "&8Daily reset: 00:00 UTC"));
+        boolean dailyDone = maces.isDailyTrialComplete(id);
+        inv.setItem(20, item(dailyDone ? Material.LIME_DYE : Material.EXPERIENCE_BOTTLE,
+            "&b&lDaily Trial: Hunter's Call",
+            "&7Earn &b" + dailyTarget + " &7player kills today.",
+            progressBar(dailyProgress, dailyTarget),
+            "&7Progress: &f" + dailyProgress + "&8/&f" + dailyTarget,
+            dailyDone ? "&aREWARD CLAIMED" : "&7Reward: &d18 Essence &8+ &b25 XP"));
+        boolean weeklyDone = maces.isWeeklyTrialComplete(id);
+        inv.setItem(24, item(weeklyDone ? Material.LIME_DYE : Material.NETHER_STAR,
+            "&d&lWeekly Trial: Soul Ascendant",
+            "&7Earn &b" + weeklyTarget + " &7player kills this week.",
+            progressBar(weeklyProgress, weeklyTarget),
+            "&7Progress: &f" + weeklyProgress + "&8/&f" + weeklyTarget,
+            weeklyDone ? "&aREWARD CLAIMED" : "&7Reward: &d65 Essence &8+ &b90 XP"));
+        inv.setItem(31, item(Material.AMETHYST_SHARD, "&dSoul Essence",
+            "&7Current balance: &d" + maces.getEssence(id),
+            "&7Complete objectives through normal PvP.",
+            "&8No streak loss or daily login requirement."));
+        inv.setItem(36, backItem());
+        openAnimated(player, inv);
+    }
+
+    public void openRelics(Player player) {
+        UUID id = player.getUniqueId();
+        Inventory inv = menu(player, 45, "&0Soul Mace &8| &dRelic Archive");
+        fillFrame(inv);
+        String[] names = {"Azure Heart", "Astral Compass", "Eclipse Sigil", "Celestial Core", "Sovereign Crown"};
+        String[] descriptions = {
+            "The first spark of the awakened mace.",
+            "A relic attuned to distant stars.",
+            "A mark forged in the eclipse.",
+            "A core carrying celestial energy.",
+            "The final symbol of mastery."
+        };
+        int[] levels = {10, 20, 30, 40, 50};
+        int[] slots = {10, 12, 14, 16, 22};
+        for (int i = 0; i < names.length; i++) {
+            boolean unlocked = maces.hasRelic(id, i);
+            inv.setItem(slots[i], item(unlocked ? Material.AMETHYST_SHARD : Material.GRAY_DYE,
+                (unlocked ? "&d&l" : "&8") + names[i],
+                "&7" + descriptions[i],
+                "&7Unlock at Soul Mace level &b" + levels[i],
+                unlocked ? "&aDISCOVERED" : "&cUNDISCOVERED"));
+        }
+        inv.setItem(31, item(Material.NETHER_STAR, "&d&lRELIC COLLECTION",
+            "&7Discovered: &d" + maces.getRelicCount(id) + "&8/&d5",
+            "&7Current awakening: &b" + maces.getAwakeningName(id),
+            "&8Each relic marks a permanent milestone."));
         inv.setItem(36, backItem());
         openAnimated(player, inv);
     }
@@ -264,10 +333,16 @@ public final class MaceMenuManager implements Listener {
                 case 20 -> openAbilities(player);
                 case 22 -> openUpgrades(player);
                 case 24 -> enchants.openShop(player);
+                case 28 -> openTrials(player);
+                case 30 -> openRelics(player);
                 case 31 -> openSettings(player);
                 case 40 -> { if (player.hasPermission("jettmace.admin")) openAdmin(player); }
                 default -> { }
             }
+        } else if (title.endsWith("Soul Trials")) {
+            if (slot == 36) openMain(player);
+        } else if (title.endsWith("Relic Archive")) {
+            if (slot == 36) openMain(player);
         } else if (title.endsWith("Upgrade Workshop")) {
             String upgrade = switch (slot) {
                 case 11 -> "power";
