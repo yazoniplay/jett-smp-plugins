@@ -142,7 +142,7 @@ public final class JettMacePlugin extends JavaPlugin {
                 return true;
             }
             player.sendMessage(color("&b&lSOUL MACE TEST TOOLS"));
-            player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));;
+            player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));
             player.sendMessage(color("&7/soulmace test level <number> &8- &fSet your level and preview level-up"));
             player.sendMessage(color("&7/soulmace test xp <amount> &8- &fAdd XP"));
             player.sendMessage(color("&7/soulmace test essence <amount> &8- &fAdd Soul Essence"));
@@ -153,7 +153,7 @@ public final class JettMacePlugin extends JavaPlugin {
             player.sendMessage(color("&7/soulmace test streak <amount> &8- &fSet streak and preview"));
             player.sendMessage(color("&7/soulmace test upgrade <id> <level> &8- &fSet an upgrade"));
             player.sendMessage(color("&7/soulmace test visual <effect> &8- &fPreview a visual"));
-            player.sendMessage(color("&7/soulmace test all &8- &fRun the visual test sequence"))
+            player.sendMessage(color("&7/soulmace test all &8- &fRun the visual test sequence"));
             player.sendMessage(color("&7/soulmace test mannequin &8- &fSpawn a damage test mannequin"));
             player.sendMessage(color("&7/soulmace test remove &8- &fRemove mannequins in this world"));
             return true;
