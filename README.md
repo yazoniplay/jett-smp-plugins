@@ -4,7 +4,7 @@ Java plugins for **Minecraft Java 1.21.11 on Purpur**.
 
 ## SoulMace
 
-Every player receives a permanent, owner-bound, unbreakable Soul Mace. PvP kills grant XP, increase permanent kill totals and build a temporary streak. Death resets only the streak; levels, points and purchased upgrades persist in `plugins/JettMace/players.yml`.
+Every player receives a permanent, owner-bound Soul Mace. Its durability and vanilla enchantments can be managed normally. PvP kills grant XP, increase permanent kill totals and build a temporary streak. Death resets only the streak; levels, points and purchased upgrades persist in `plugins/JettMace/players.yml`.
 
 ### Progression and upgrades
 
@@ -19,6 +19,9 @@ Every player receives a permanent, owner-bound, unbreakable Soul Mace. PvP kills
   - **Soul Momentum** (max 5): +0.5% mace damage per rank for every 5 kills in your current streak.
 - Upgrade prices scale with rank: the next rank costs current rank + 1 points.
 - The GUI shows current rank, effects, cost, available points and purchase feedback.
+- Five permanent awakenings unlock at levels 10, 20, 30, 40 and 50, each with a distinct name and combat particle identity.
+- Five relics are discovered at those same milestones and tracked in the Relic Archive.
+- Kill streak rewards trigger at 5, 10 and 20 consecutive player kills.
 
 ### Blue GUI
 
@@ -31,6 +34,8 @@ Every player receives a permanent, owner-bound, unbreakable Soul Mace. PvP kills
 - Leaderboard: top players by permanent kills.
 - Settings: saved notification and level-up sound toggles.
 - Admin Panel: operator-only config reload and plugin information.
+- Soul Trials: daily and weekly PvP objectives with automatic Soul Essence and XP rewards.
+- Relic Archive: view all five progression relics and their unlock requirements.
 
 ### Commands
 
@@ -69,8 +74,17 @@ The GitHub Actions workflow builds from `main` and uploads the JAR as the **Jett
 - Both systems can be independently disabled and their text/layout edited in `config.yml` under `hud.scoreboard` and `hud.tablist`.
 - Supported placeholders: `%player%`, `%rank%`, `%rank_color%`, `%level%`, `%kills%`, `%xp%`, `%xp_required%`, `%streak%`, and `%essence%`.
 
+### Soul Trials, awakenings and relics
+- Daily trial: 4 player kills, rewarding 18 Soul Essence and 25 XP by default.
+- Weekly trial: 15 player kills, rewarding 65 Soul Essence and 90 XP by default.
+- Trial resets use UTC. Rewards are granted once when an objective is completed; no login streak or missed-day penalty is used.
+- Trial targets and rewards are configurable under `trials` in `config.yml`.
+- Awakening tiers: Dormant, Azure, Astral, Eclipse, Celestial and Sovereign. The five awakened tiers begin at levels 10, 20, 30, 40 and 50.
+- Relics: Azure Heart, Astral Compass, Eclipse Sigil, Celestial Core and Sovereign Crown.
+- The scoreboard and tablist support `%xp_bar%`, `%awakening%`, `%relics%`, `%daily_trial%` and `%weekly_trial%` in addition to the existing placeholders.
+
 ### Soul Enchant Shop
-- Every legitimate player kill awards **3 Soul Essence**. Existing kills and progression are preserved.
+- Every legitimate player kill awards **3 Soul Essence** (plus any trial or streak milestone rewards). Existing kills and progression are preserved.
 - Open through `/shop` → Soul Enchant Shop, or directly with `/soulmace enchants`.
 - **Rift Edge I-III:** +2.5% mace damage per rank.
 - **Soulfire I-III:** chance to ignite a target on a mace hit.
