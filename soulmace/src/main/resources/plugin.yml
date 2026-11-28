@@ -5,6 +5,9 @@ api-version: '1.21.11'
 author: Yazoniii
 description: Permanent kill-powered mace progression for the Jett SMP.
 commands:
+  shop:
+    description: Open the Jett SMP marketplace.
+    usage: /shop
   soulmace:
     description: View your Soul Mace progression.
     usage: /soulmace [shop|reload|test]
