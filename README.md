@@ -34,8 +34,18 @@ Every player receives a permanent, owner-bound, unbreakable Soul Mace. PvP kills
 
 ### Commands
 
-- `/soulmace` (aliases: `/smace`, `/mace`) - open the GUI.
-- `/soulmace reload` - reload config (operator permission).
+| Command | Description | Permission |
+|---|---|---|
+| `/soulmace` | Open the Soul Mace GUI. | Everyone |
+| `/smace` | Alias for `/soulmace`. | Everyone |
+| `/mace` | Alias for `/soulmace`. | Everyone |
+| `/soulmace reload` | Reload the plugin configuration. | `jettmace.admin` (operator by default) |
+| `/soulmace test` | Show testing commands. | `jettmace.test` (operator by default) |
+| `/soulmace test give <player>` | Give an online player their own owner-bound Soul Mace if they do not already have one. | `jettmace.test` |
+| `/soulmace test mannequin` | Spawn a 100-HP test mannequin. Defeating it counts as a Soul Mace test kill and awards normal kill XP/progression. It respawns after 2 seconds. | `jettmace.test` |
+| `/soulmace test remove` | Remove all Soul Mace test mannequins in your current world. | `jettmace.test` |
+
+The commands must be run by a player in-game. The testing commands are operator-only by default.
 
 ## Build
 
