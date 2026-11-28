@@ -5,6 +5,9 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -97,6 +100,24 @@ public final class MaceManager implements Listener {
     }
 
     public int getKills(UUID uuid) { return getProgress(uuid).kills; }
+
+    public List<UUID> getLeaderboard() {
+        List<UUID> ranked = new ArrayList<>();
+        for (String key : data.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(key);
+                if (data.getInt(key + ".kills", 0) > 0) ranked.add(id);
+            } catch (IllegalArgumentException ignored) {
+                // Ignore non-player configuration keys.
+            }
+        }
+        ranked.sort(Comparator.comparingInt((UUID id) -> data.getInt(id + ".kills", 0)).reversed()
+            .thenComparing(id -> {
+                String name = Bukkit.getOfflinePlayer(id).getName();
+                return name == null ? id.toString() : name.toLowerCase(java.util.Locale.ROOT);
+            }));
+        return ranked;
+    }
     public int getXp(UUID uuid) { return getProgress(uuid).xp; }
     public int getLevel(UUID uuid) { return getProgress(uuid).level; }
     public int getStreak(UUID uuid) { return getProgress(uuid).streak; }
@@ -287,14 +308,23 @@ public final class MaceManager implements Listener {
         }
 
         if (notificationsEnabled(killer.getUniqueId())) {
-            killer.sendMessage(color("&6Soul Mace &8» &e+" +
-                xpAward + " XP &7| &c" + p.kills + " kills"));
-            if (levelled) {
-                killer.sendMessage(color("&6&lSOUL MACE LEVEL UP! &eYour mace is now level " + p.level + "&6."));
-            }
+            killer.sendActionBar(color("&b✦ +" + xpAward + " XP &8| &f" + p.xp + "&7/&f"
+                + xpForNextLevel(p.level) + " XP &8| &c" + p.kills + " kills"));
         }
-        if (levelled && soundsEnabled(killer.getUniqueId())) {
-            killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.15f);
+        if (levelled) {
+            killer.sendTitle(color("&b&lLEVEL UP!"),
+                color("&fSoul Mace &bLevel " + p.level + " &8• &e+1 Upgrade Point"),
+                8, 45, 14);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING,
+                killer.getLocation().add(0, 1.0, 0), 35, 0.55, 0.8, 0.55, 0.12);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.END_ROD,
+                killer.getLocation().add(0, 1.0, 0), 24, 0.45, 0.65, 0.45, 0.04);
+            if (soundsEnabled(killer.getUniqueId())) {
+                killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.1f);
+                killer.playSound(killer.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 0.7f, 1.5f);
+            }
+        } else if (soundsEnabled(killer.getUniqueId())) {
+            killer.playSound(killer.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.55f, 1.35f);
         }
         save();
     }
