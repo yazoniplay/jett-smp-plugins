@@ -27,7 +27,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.event.player.PlayerDeathEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -58,6 +58,42 @@ public final class MaceManager implements Listener {
         return Math.max(0, level - 1) * Math.max(0, plugin.getConfig().getDouble("damage-percent-per-level", 2.0));
     }
 
+    public double getDamageBonus(UUID uuid) {
+        Progress p = getProgress(uuid);
+        double levelBonus = getDamageBonus(p.level);
+        double powerBonus = getUpgradeLevel(uuid, "power") * 1.5;
+        double momentumBonus = (p.streak / 5) * getUpgradeLevel(uuid, "momentum") * 0.5;
+        return levelBonus + powerBonus + momentumBonus;
+    }
+
+    public int getUpgradePoints(UUID uuid) {
+        return getProgress(uuid).upgradePoints;
+    }
+
+    public int getUpgradeLevel(UUID uuid, String upgrade) {
+        return data.getInt(uuid + ".upgrades." + upgrade, 0);
+    }
+
+    public int getUpgradeCost(UUID uuid, String upgrade) {
+        return getUpgradeLevel(uuid, upgrade) + 1;
+    }
+
+    public boolean purchaseUpgrade(UUID uuid, String upgrade) {
+        int max = switch (upgrade) {
+            case "power", "harvest", "guard" -> 10;
+            case "momentum" -> 5;
+            default -> 0;
+        };
+        Progress p = getProgress(uuid);
+        int current = getUpgradeLevel(uuid, upgrade);
+        int cost = current + 1;
+        if (max == 0 || current >= max || p.upgradePoints < cost) return false;
+        p.upgradePoints -= cost;
+        data.set(uuid + ".upgrades." + upgrade, current + 1);
+        save();
+        return true;
+    }
+
     public boolean notificationsEnabled(UUID uuid) {
         return data.getBoolean(uuid + ".settings.notifications", true);
     }
@@ -80,7 +116,8 @@ public final class MaceManager implements Listener {
                 data.getInt(path + ".kills", 0),
                 data.getInt(path + ".xp", plugin.getConfig().getInt("starting-xp", 0)),
                 data.getInt(path + ".level", plugin.getConfig().getInt("starting-level", 1)),
-                data.getInt(path + ".streak", 0)
+                data.getInt(path + ".streak", 0),
+                data.getInt(path + ".upgrade-points", 0)
             );
         });
     }
@@ -93,6 +130,7 @@ public final class MaceManager implements Listener {
             data.set(path + ".xp", p.xp);
             data.set(path + ".level", p.level);
             data.set(path + ".streak", p.streak);
+            data.set(path + ".upgrade-points", p.upgradePoints);
         }
         try {
             data.save(dataFile);
@@ -169,7 +207,7 @@ public final class MaceManager implements Listener {
             color("&7XP: &b" + p.xp + "&7/&b" + required),
             color("&7Kill streak: &d" + p.streak),
             color("&7Damage bonus: &a+" + String.format(java.util.Locale.US, "%.1f",
-                Math.max(0, p.level - 1) * plugin.getConfig().getDouble("damage-percent-per-level", 2.0)) + "%"),
+                getDamageBonus(player.getUniqueId())) + "%"),
             color("&8Every kill strengthens the mace.")
         ));
         item.setItemMeta(meta);
@@ -185,12 +223,15 @@ public final class MaceManager implements Listener {
         Progress p = getProgress(killer.getUniqueId());
         p.kills++;
         p.streak++;
-        p.xp += Math.max(0, plugin.getConfig().getInt("xp-per-kill", 10));
+        int xpAward = Math.max(0, plugin.getConfig().getInt("xp-per-kill", 10))
+            + getUpgradeLevel(killer.getUniqueId(), "harvest") * 2;
+        p.xp += xpAward;
 
         boolean levelled = false;
         while (p.xp >= xpForNextLevel(p.level)) {
             p.xp -= xpForNextLevel(p.level);
             p.level++;
+            p.upgradePoints++;
             levelled = true;
         }
 
@@ -200,7 +241,7 @@ public final class MaceManager implements Listener {
 
         if (notificationsEnabled(killer.getUniqueId())) {
             killer.sendMessage(color("&6Soul Mace &8» &e+" +
-                plugin.getConfig().getInt("xp-per-kill", 10) + " XP &7| &c" + p.kills + " kills"));
+                xpAward + " XP &7| &c" + p.kills + " kills"));
             if (levelled) {
                 killer.sendMessage(color("&6&lSOUL MACE LEVEL UP! &eYour mace is now level " + p.level + "&6."));
             }
@@ -288,9 +329,24 @@ public final class MaceManager implements Listener {
         }
         if (!isPlayersMace(hand, player.getUniqueId())) return;
 
-        int level = getProgress(player.getUniqueId()).level;
-        double percent = Math.max(0, plugin.getConfig().getDouble("damage-percent-per-level", 2.0));
-        event.setDamage(event.getDamage() * (1.0 + Math.max(0, level - 1) * percent / 100.0));
+        double bonus = getDamageBonus(player.getUniqueId());
+        event.setDamage(event.getDamage() * (1.0 + bonus / 100.0));
+    }
+
+    @EventHandler
+    public void onSoulGuardDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        int guardLevel = getUpgradeLevel(player.getUniqueId(), "guard");
+        if (guardLevel <= 0 || !hasPlayersMace(player)) return;
+        double reduction = Math.min(0.50, guardLevel * 0.01);
+        event.setDamage(event.getDamage() * (1.0 - reduction));
+    }
+
+    private boolean hasPlayersMace(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (isPlayersMace(item, player.getUniqueId())) return true;
+        }
+        return false;
     }
 
     public void sendStats(Player player) {
@@ -302,7 +358,7 @@ public final class MaceManager implements Listener {
         player.sendMessage(color("&7XP: &b" + p.xp + "&7/&b" + xpForNextLevel(p.level)));
         player.sendMessage(color("&7Current streak: &d" + p.streak));
         player.sendMessage(color("&7Damage bonus: &a+" + String.format(java.util.Locale.US, "%.1f",
-            Math.max(0, p.level - 1) * plugin.getConfig().getDouble("damage-percent-per-level", 2.0)) + "%"));
+            getDamageBonus(player.getUniqueId())) + "%"));
         player.sendMessage(color("&8&m------------------------------"));
     }
 
@@ -315,12 +371,14 @@ public final class MaceManager implements Listener {
         private int xp;
         private int level;
         private int streak;
+        private int upgradePoints;
 
-        private Progress(int kills, int xp, int level, int streak) {
+        private Progress(int kills, int xp, int level, int streak, int upgradePoints) {
             this.kills = kills;
             this.xp = xp;
             this.level = Math.max(1, level);
             this.streak = streak;
+            this.upgradePoints = Math.max(0, upgradePoints);
         }
     }
 }
