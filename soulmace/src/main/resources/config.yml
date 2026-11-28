@@ -13,6 +13,15 @@ xp-per-level: 25
 # Example: 2.0 means +2% damage per mace level above level 1.
 damage-percent-per-level: 2.0
 
+# Daily and weekly PvP trials. Resets use UTC to keep schedules consistent.
+trials:
+  daily-kills: 4
+  daily-essence: 18
+  daily-xp: 25
+  weekly-kills: 15
+  weekly-essence: 65
+  weekly-xp: 90
+
 # Use legacy ampersand formatting, for example: "&b&lSoul Mace".
 mace-name: "&b&l☠ Soul Mace"
 
@@ -28,8 +37,11 @@ hud:
       - "&7Rank: %rank_color%%rank%"
       - "&7Mace Level: &b%level%"
       - "&7Kills: &c%kills%"
-      - "&7XP: &b%xp%&7/&b%xp_required%"
+      - "&7XP: %xp_bar%"
       - "&7Streak: &d%streak%"
+      - "&7Awakening: &b%awakening%"
+      - "&7Relics: &d%relics%"
+      - "&7Daily Trial: &b%daily_trial%"
       - "&7Soul Essence: &d%essence%"
       - "&8 "
       - "&bplay.jett-smp.net"
@@ -44,6 +56,7 @@ hud:
       - "&8&m--------------------------------"
       - "&7Player: &f%player%"
       - "&7Mace: &bLevel %level% &8• &c%kills% kills"
+      - "&7Awakening: &b%awakening% &8• &d%relics% relics"
       - "&7Soul Essence: &d%essence%"
       - "&bplay.jett-smp.net"
       - "&8&m--------------------------------"
