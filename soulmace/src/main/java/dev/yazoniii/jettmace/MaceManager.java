@@ -174,6 +174,10 @@ public final class MaceManager implements Listener {
     public int getWeeklyTrialTarget() {
         return Math.max(getDailyTrialTarget(), plugin.getConfig().getInt("trials.weekly-kills", 15));
     }
+    public int getDailyTrialEssenceReward() { return Math.max(0, plugin.getConfig().getInt("trials.daily-essence", 18)); }
+    public int getDailyTrialXpReward() { return Math.max(0, plugin.getConfig().getInt("trials.daily-xp", 25)); }
+    public int getWeeklyTrialEssenceReward() { return Math.max(0, plugin.getConfig().getInt("trials.weekly-essence", 65)); }
+    public int getWeeklyTrialXpReward() { return Math.max(0, plugin.getConfig().getInt("trials.weekly-xp", 90)); }
 
     public int getDailyTrialProgress(UUID uuid) {
         prepareTrials(uuid);
@@ -203,8 +207,8 @@ public final class MaceManager implements Listener {
         data.set(base + ".daily.progress", daily);
         if (daily >= getDailyTrialTarget() && !data.getBoolean(base + ".daily.claimed", false)) {
             data.set(base + ".daily.claimed", true);
-            int essence = Math.max(0, plugin.getConfig().getInt("trials.daily-essence", 18));
-            int xp = Math.max(0, plugin.getConfig().getInt("trials.daily-xp", 25));
+            int essence = getDailyTrialEssenceReward();
+            int xp = getDailyTrialXpReward();
             p.essence += essence;
             p.xp += xp;
             player.sendTitle(color("&b&lDAILY TRIAL COMPLETE"), color("&f+" + essence + " Soul Essence &8• &b+" + xp + " XP"), 5, 35, 10);
@@ -218,8 +222,8 @@ public final class MaceManager implements Listener {
         data.set(base + ".weekly.progress", weekly);
         if (weekly >= getWeeklyTrialTarget() && !data.getBoolean(base + ".weekly.claimed", false)) {
             data.set(base + ".weekly.claimed", true);
-            int essence = Math.max(0, plugin.getConfig().getInt("trials.weekly-essence", 65));
-            int xp = Math.max(0, plugin.getConfig().getInt("trials.weekly-xp", 90));
+            int essence = getWeeklyTrialEssenceReward();
+            int xp = getWeeklyTrialXpReward();
             p.essence += essence;
             p.xp += xp;
             player.sendTitle(color("&d&lWEEKLY TRIAL COMPLETE"), color("&f+" + essence + " Soul Essence &8• &b+" + xp + " XP"), 5, 40, 10);
@@ -487,7 +491,7 @@ public final class MaceManager implements Listener {
         return Math.max(1, base + Math.max(0, level - 1) * perLevel);
     }
 
-    private void awardKill(Player killer) {
+    private void awardKill(Player killer, boolean trialEligible) {
         Progress p = getProgress(killer.getUniqueId());
         int previousKills = p.kills;
         p.kills++;
@@ -500,7 +504,7 @@ public final class MaceManager implements Listener {
         int xpAward = Math.max(0, plugin.getConfig().getInt("xp-per-kill", 10))
             + getUpgradeLevel(killer.getUniqueId(), "harvest") * 2;
         p.xp += xpAward;
-        updateTrials(killer, p);
+        if (trialEligible) updateTrials(killer, p);
 
         if (p.streak == 5 || p.streak == 10 || p.streak == 20) {
             int streakReward = p.streak == 5 ? 5 : p.streak == 10 ? 12 : 25;
@@ -588,7 +592,7 @@ public final class MaceManager implements Listener {
     public void onKill(EntityDeathEvent event) {
         Player killer = event.getEntity().getKiller();
         if (event.getEntity() instanceof Player && killer != null && !killer.getUniqueId().equals(event.getEntity().getUniqueId())) {
-            awardKill(killer);
+            awardKill(killer, true);
         }
     }
 
@@ -687,7 +691,7 @@ public final class MaceManager implements Listener {
         if (health <= 0.0) {
             Location respawnAt = event.getEntity().getLocation().clone();
             event.getEntity().remove();
-            awardKill(player);
+            awardKill(player, false);
             player.sendMessage(color("&bSoul Mace Test &8» &aMannequin defeated! &7A test kill was added to your permanent Soul Mace stats."));
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (respawnAt.getWorld() != null) spawnTestMannequin(respawnAt);
