@@ -76,7 +76,7 @@ public final class MaceMenuManager implements Listener {
         fillFrame(inv);
         int level = maces.getLevel(player.getUniqueId());
         inv.setItem(4, item(Material.ENCHANTED_BOOK, "&b&lPROGRESSION TREE",
-            "&7Your level unlocks permanent passive bonuses.", "&7Current level: &b" + level));
+            "&7Track the level milestones on your path.", "&7Current level: &b" + level));
         int[] levels = {2, 5, 10, 15, 20, 30, 40};
         Material[] icons = {Material.IRON_SWORD, Material.SHIELD, Material.FEATHER,
             Material.DIAMOND, Material.NETHER_STAR, Material.BEACON, Material.DRAGON_BREATH};
@@ -88,7 +88,7 @@ public final class MaceMenuManager implements Listener {
                 (unlocked ? "&b&l" : "&8") + names[i],
                 "&7Unlocks at level &b" + levels[i],
                 unlocked ? "&aUNLOCKED" : "&cLOCKED",
-                "&8Passive progression milestone"));
+                "&8Level milestone"));
         }
         inv.setItem(31, item(Material.EXPERIENCE_BOTTLE, "&bLevel Progress",
             "&7Current level: &f" + level,
