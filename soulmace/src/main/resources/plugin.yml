@@ -1,0 +1,15 @@
+name: JettMace
+version: 1.0.0
+main: dev.yazoniii.jettmace.JettMacePlugin
+api-version: '1.21.11'
+author: Yazoniii
+description: Permanent kill-powered mace progression for the Jett SMP.
+commands:
+  soulmace:
+    description: View your Soul Mace progression.
+    usage: /soulmace
+    aliases: [smace, mace]
+permissions:
+  jettmace.admin:
+    description: Allows administrative Soul Mace commands.
+    default: op
