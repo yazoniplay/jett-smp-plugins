@@ -110,7 +110,7 @@ public final class MaceMenuManager implements Listener {
                 "&7Reach &b" + targets[i] + " &7player kills.",
                 done ? "&aCOMPLETED" : "&c" + kills + " / " + targets[i]));
         }
-        inv.setItem(31, item(Material.TROPHY, "&bMilestone Summary",
+        inv.setItem(31, item(Material.NETHER_STAR, "&bMilestone Summary",
             "&7Completed: &f" + countCompleted(kills, targets) + "&8/&f" + targets.length,
             "&7Total kills: &b" + kills));
         inv.setItem(36, backItem());
