@@ -184,7 +184,7 @@ public final class MaceManager implements Listener {
     @EventHandler
     public void onKill(EntityDeathEvent event) {
         Player killer = event.getEntity().getKiller();
-        if (killer != null && !killer.getUniqueId().equals(event.getEntity().getUniqueId())) {
+        if (event.getEntity() instanceof Player && killer != null && !killer.getUniqueId().equals(event.getEntity().getUniqueId())) {
             awardKill(killer);
         }
     }
