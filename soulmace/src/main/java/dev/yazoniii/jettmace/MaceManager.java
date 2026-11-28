@@ -289,8 +289,13 @@ public final class MaceManager implements Listener {
 
     private void awardKill(Player killer) {
         Progress p = getProgress(killer.getUniqueId());
+        int previousKills = p.kills;
         p.kills++;
         p.streak++;
+        String achievement = achievementUnlocked(previousKills, p.kills);
+        if (achievement != null) {
+            showAchievement(killer, achievement);
+        }
         int xpAward = Math.max(0, plugin.getConfig().getInt("xp-per-kill", 10))
             + getUpgradeLevel(killer.getUniqueId(), "harvest") * 2;
         p.xp += xpAward;
@@ -312,21 +317,50 @@ public final class MaceManager implements Listener {
                 + xpForNextLevel(p.level) + " XP &8| &c" + p.kills + " kills"));
         }
         if (levelled) {
-            killer.sendTitle(color("&b&lLEVEL UP!"),
-                color("&fSoul Mace &bLevel " + p.level + " &8• &e+1 Upgrade Point"),
-                8, 45, 14);
-            killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING,
-                killer.getLocation().add(0, 1.0, 0), 35, 0.55, 0.8, 0.55, 0.12);
-            killer.getWorld().spawnParticle(org.bukkit.Particle.END_ROD,
-                killer.getLocation().add(0, 1.0, 0), 24, 0.45, 0.65, 0.45, 0.04);
-            if (soundsEnabled(killer.getUniqueId())) {
-                killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.1f);
-                killer.playSound(killer.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 0.7f, 1.5f);
-            }
+            Runnable levelUpPopup = () -> {
+                if (!killer.isOnline()) return;
+                killer.sendTitle(color("&b&lLEVEL UP!"),
+                    color("&fSoul Mace &bLevel " + p.level + " &8• &e+1 Upgrade Point"),
+                    8, 45, 14);
+                killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING,
+                    killer.getLocation().add(0, 1.0, 0), 35, 0.55, 0.8, 0.55, 0.12);
+                killer.getWorld().spawnParticle(org.bukkit.Particle.END_ROD,
+                    killer.getLocation().add(0, 1.0, 0), 24, 0.45, 0.65, 0.45, 0.04);
+                if (soundsEnabled(killer.getUniqueId())) {
+                    killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.1f);
+                    killer.playSound(killer.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 0.7f, 1.5f);
+                }
+            };
+            if (achievement != null) Bukkit.getScheduler().runTaskLater(plugin, levelUpPopup, 55L);
+            else levelUpPopup.run();
         } else if (soundsEnabled(killer.getUniqueId())) {
             killer.playSound(killer.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.55f, 1.35f);
         }
         save();
+    }
+
+    private String achievementUnlocked(int previousKills, int currentKills) {
+        int[] targets = {1, 10, 25, 50, 100, 250, 500, 1000};
+        String[] names = {"First Blood", "Getting Started", "Rising Hunter", "Veteran",
+            "Centurion", "Elite Hunter", "Legend", "Mythic"};
+        for (int i = 0; i < targets.length; i++) {
+            if (previousKills < targets[i] && currentKills >= targets[i]) return names[i];
+        }
+        return null;
+    }
+
+    private void showAchievement(Player player, String name) {
+        player.sendTitle(color("&6&lACHIEVEMENT UNLOCKED!"),
+            color("&f" + name + " &8• &bSoul Mace"), 5, 55, 12);
+        player.sendMessage(color("&8[&bSOUL MACE&8] &6✦ &eAchievement unlocked: &f&l" + name));
+        player.getWorld().spawnParticle(org.bukkit.Particle.FIREWORK,
+            player.getLocation().add(0, 1.0, 0), 28, 0.55, 0.75, 0.55, 0.08);
+        player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD,
+            player.getLocation().add(0, 1.0, 0), 18, 0.4, 0.55, 0.4, 0.03);
+        if (soundsEnabled(player.getUniqueId())) {
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
+            player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.75f, 1.45f);
+        }
     }
 
     @EventHandler
