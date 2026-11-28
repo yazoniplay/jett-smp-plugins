@@ -35,6 +35,9 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.AnvilInventory;
+import org.bukkit.inventory.EnchantingInventory;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -128,6 +131,19 @@ public final class MaceManager implements Listener {
         };
         return base * (rank + 1);
     }
+    public boolean applyCustomEnchant(UUID uuid, String enchant) {
+        int max = switch (enchant) {
+            case "rift_edge", "soulfire", "echo_burst" -> 3;
+            default -> 0;
+        };
+        if (max == 0) return false;
+        int rank = getEnchantLevel(uuid, enchant);
+        if (rank >= max) return false;
+        data.set(uuid + ".enchants." + enchant, rank + 1);
+        save();
+        return true;
+    }
+
     public boolean purchaseEnchant(UUID uuid, String enchant) {
         int max = switch (enchant) {
             case "rift_edge", "soulfire", "echo_burst" -> 3;
@@ -451,10 +467,13 @@ public final class MaceManager implements Listener {
     public void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (isSoulMace(event.getCurrentItem()) || isSoulMace(event.getCursor())) {
-            if (event.getClickedInventory() != null && event.getClickedInventory() != player.getInventory()) {
+            Inventory top = event.getView().getTopInventory();
+            boolean vanillaEnchanting = top instanceof AnvilInventory || top instanceof EnchantingInventory;
+            if (!vanillaEnchanting && event.getClickedInventory() != null
+                && event.getClickedInventory() != player.getInventory()) {
                 event.setCancelled(true);
             }
-            if (event.isShiftClick() && isSoulMace(event.getCurrentItem())) {
+            if (!vanillaEnchanting && event.isShiftClick() && isSoulMace(event.getCurrentItem())) {
                 event.setCancelled(true);
             }
         }
@@ -463,7 +482,9 @@ public final class MaceManager implements Listener {
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player) || !isSoulMace(event.getOldCursor())) return;
-        int topSize = event.getView().getTopInventory().getSize();
+        Inventory top = event.getView().getTopInventory();
+        if (top instanceof AnvilInventory || top instanceof EnchantingInventory) return;
+        int topSize = top.getSize();
         if (event.getRawSlots().stream().anyMatch(slot -> slot < topSize)) event.setCancelled(true);
     }
 
