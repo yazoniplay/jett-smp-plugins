@@ -9,9 +9,12 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -37,6 +40,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class MaceManager implements Listener {
     private final JavaPlugin plugin;
     private final NamespacedKey ownerKey;
+    private final NamespacedKey mannequinKey;
     private final File dataFile;
     private final YamlConfiguration data;
     private final Map<UUID, Progress> progress = new HashMap<>();
@@ -44,10 +48,50 @@ public final class MaceManager implements Listener {
     public MaceManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.ownerKey = new NamespacedKey(plugin, "soul_mace_owner");
+        this.mannequinKey = new NamespacedKey(plugin, "soul_mace_test_mannequin");
         this.dataFile = new File(plugin.getDataFolder(), "players.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
     }
 
+
+    public boolean giveMace(Player target) {
+        if (hasPlayersMace(target)) return false;
+        ItemStack mace = createMace(target);
+        Map<Integer, ItemStack> overflow = target.getInventory().addItem(mace);
+        if (!overflow.isEmpty()) return false;
+        return true;
+    }
+
+    public void spawnTestMannequin(Location location) {
+        ArmorStand stand = location.getWorld().spawn(location, ArmorStand.class, mannequin -> {
+            mannequin.setCustomName(color("&b&lSOUL MACE TEST MANNEQUIN"));
+            mannequin.setCustomNameVisible(true);
+            mannequin.setArms(true);
+            mannequin.setBasePlate(false);
+            mannequin.setGravity(false);
+            mannequin.setInvulnerable(false);
+            mannequin.setPersistent(true);
+            mannequin.setCanPickupItems(false);
+            mannequin.getPersistentDataContainer().set(mannequinKey, PersistentDataType.BYTE, (byte) 1);
+        });
+    }
+
+    public int removeTestMannequins(World world) {
+        int removed = 0;
+        for (Entity entity : world.getEntities()) {
+            if (entity instanceof ArmorStand stand
+                && stand.getPersistentDataContainer().has(mannequinKey, PersistentDataType.BYTE)) {
+                stand.remove();
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    private boolean isTestMannequin(Entity entity) {
+        return entity instanceof ArmorStand stand
+            && stand.getPersistentDataContainer().has(mannequinKey, PersistentDataType.BYTE);
+    }
 
     public int getKills(UUID uuid) { return getProgress(uuid).kills; }
     public int getXp(UUID uuid) { return getProgress(uuid).xp; }
@@ -318,6 +362,33 @@ public final class MaceManager implements Listener {
         if (event.getEntity() instanceof Item item && isSoulMace(item.getItemStack())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
+    public void onTestMannequinHit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (!isTestMannequin(event.getEntity())) return;
+        event.setCancelled(true);
+        if (!(event.getDamager() instanceof Player player)) return;
+
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (!isPlayersMace(hand, player.getUniqueId())) {
+            hand = player.getInventory().getItemInOffHand();
+        }
+        if (!isPlayersMace(hand, player.getUniqueId())) {
+            player.sendMessage(color("&bSoul Mace Test &8» &cHit the mannequin with your own Soul Mace."));
+            return;
+        }
+
+        double damage = event.getDamage();
+        player.sendMessage(color("&bSoul Mace Test &8» &fDamage: &b"
+            + String.format(java.util.Locale.US, "%.2f", damage)
+            + " &8| &fBonus: &a+" + String.format(java.util.Locale.US, "%.1f",
+                getDamageBonus(player.getUniqueId())) + "%"));
+    }
+
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
+    public void protectTestMannequin(EntityDamageEvent event) {
+        if (isTestMannequin(event.getEntity())) event.setCancelled(true);
     }
 
     @EventHandler
