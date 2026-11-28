@@ -1,7 +1,6 @@
 package dev.yazoniii.jettmace;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,7 +47,7 @@ public final class MaceMenuManager implements Listener {
         if (player.hasPermission("jettmace.admin")) {
             inv.setItem(40, item(Material.COMMAND_BLOCK, "&c&lAdmin Panel", "&7Plugin controls and diagnostics.", "&eClick to open"));
         }
-        player.openInventory(inv);
+        openAnimated(player, inv);
     }
 
     public void openMace(Player player) {
@@ -123,27 +122,25 @@ public final class MaceMenuManager implements Listener {
         Inventory inv = menu(player, 54, "&0Soul Mace &8| &bLeaderboard");
         fillFrame(inv);
         inv.setItem(4, item(Material.GOLDEN_HELMET, "&b&lTOP MACE HUNTERS", "&7Ranked by permanent player kills."));
-        List<OfflinePlayer> players = new ArrayList<>(List.of(Bukkit.getOfflinePlayers()));
-        players.sort(Comparator.comparingInt((OfflinePlayer p) -> maces.getKills(p.getUniqueId())).reversed());
-        int slot = 10;
+        List<UUID> players = maces.getLeaderboard();
+        int[] rankSlots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21};
         int rank = 1;
-        for (OfflinePlayer target : players) {
-            if (rank > 10) break;
-            int kills = maces.getKills(target.getUniqueId());
-            if (kills <= 0) continue;
+        for (UUID id : players) {
+            if (rank > rankSlots.length) break;
+            OfflinePlayer target = Bukkit.getOfflinePlayer(id);
+            int kills = maces.getKills(id);
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             if (meta != null) {
                 meta.setOwningPlayer(target);
-                meta.setDisplayName(color("&b#" + rank + " &f" + safeName(target)));
-                meta.setLore(List.of(color("&7Kills: &c" + kills),
-                    color("&7Level: &b" + maces.getLevel(target.getUniqueId()))));
+                String rankColor = rank == 1 ? "&6&l" : rank == 2 ? "&f&l" : rank == 3 ? "&c&l" : "&b";
+                meta.setDisplayName(color(rankColor + "#" + rank + " &f&l" + safeName(target)));
+                meta.setLore(List.of(color("&7Permanent player kills: &c&l" + kills),
+                    color("&7Soul Mace level: &b" + maces.getLevel(id)),
+                    color("&8Ranked by lifetime kills")));
                 head.setItemMeta(meta);
             }
-            inv.setItem(slot++, head);
-            if (slot == 17) slot = 19;
-            if (slot == 26) slot = 28;
-            if (slot == 35) slot = 37;
+            inv.setItem(rankSlots[rank - 1], head);
             rank++;
         }
         if (rank == 1) inv.setItem(22, item(Material.PAPER, "&7No rankings yet", "&7Player kills will appear here."));
@@ -301,6 +298,28 @@ public final class MaceMenuManager implements Listener {
             plugin.reloadConfig();
             player.sendMessage(color(PREFIX + "&aConfiguration reloaded."));
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+        }
+    }
+
+
+    private void openAnimated(Player player, Inventory inv) {
+        player.openInventory(inv);
+        player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.45f);
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.35f, 1.15f);
+        Material[] pulse = {Material.CYAN_STAINED_GLASS_PANE, Material.BLUE_STAINED_GLASS_PANE,
+            Material.LIGHT_BLUE_STAINED_GLASS_PANE, Material.BLUE_STAINED_GLASS_PANE};
+        for (int step = 0; step < pulse.length; step++) {
+            final int frame = step;
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!player.isOnline() || player.getOpenInventory().getTopInventory() != inv) return;
+                ItemStack pane = item(pulse[frame], " ");
+                for (int slot = 0; slot < inv.getSize(); slot++) {
+                    if (slot < 9 || slot >= inv.getSize() - 9 || slot % 9 == 0 || slot % 9 == 8) {
+                        inv.setItem(slot, pane);
+                    }
+                }
+                player.updateInventory();
+            }, 2L + step * 3L);
         }
     }
 
