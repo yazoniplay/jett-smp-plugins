@@ -9,6 +9,11 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
@@ -27,6 +32,7 @@ public final class SoulEnchantManager implements Listener {
     private final JettMacePlugin plugin;
     private final MaceManager maces;
     private final Map<UUID, Long> echoCooldown = new HashMap<>();
+    private final NamespacedKey customBookKey;
 
     private static final Map<String, List<ShopEntry>> CATEGORIES = Map.of(
         "food", List.of(
@@ -169,7 +175,7 @@ public final class SoulEnchantManager implements Listener {
             "AIR", "CAVE_AIR", "VOID_AIR", "BEDROCK", "BARRIER", "STRUCTURE_BLOCK",
             "STRUCTURE_VOID", "JIGSAW", "COMMAND_BLOCK", "CHAIN_COMMAND_BLOCK",
             "REPEATING_COMMAND_BLOCK", "SPAWNER", "TRIAL_SPAWNER", "VAULT",
-            "END_PORTAL", "END_GATEWAY", "MOVING_PISTON", "PISTON_HEAD", "LIGHT",
+            "END_PORTAL", "END_PORTAL_FRAME", "END_GATEWAY", "MOVING_PISTON", "PISTON_HEAD", "LIGHT",
             "REINFORCED_DEEPSLATE", "DEBUG_STICK"
         );
         return java.util.Arrays.stream(Material.values())
@@ -202,6 +208,7 @@ public final class SoulEnchantManager implements Listener {
     public SoulEnchantManager(JettMacePlugin plugin, MaceManager maces) {
         this.plugin = plugin;
         this.maces = maces;
+        this.customBookKey = new NamespacedKey(plugin, "soul_enchant_book");
     }
 
     public void openMainShop(Player player) {
@@ -273,15 +280,15 @@ public final class SoulEnchantManager implements Listener {
         }
         UUID id = player.getUniqueId();
         inv.setItem(4, item(Material.NETHER_STAR, "&d&lSOUL ENCHANT FORGE",
-            "&7Permanent custom enchantments for your mace.",
+            "&7Buy ability books and apply them to your Soul Mace.",
             "&7Your balance: &d" + maces.getEssence(id) + " Soul Essence",
             "&8Earn 3 Essence per player kill."));
         addEnchant(inv, id, 11, "rift_edge", Material.DIAMOND_SWORD, "&b&lRift Edge",
-            "&7+2.5% mace damage per rank.", "A clean damage increase.");
+            "&7Ability Book: +2.5% mace damage per rank.", "Apply the book while holding your Soul Mace.");
         addEnchant(inv, id, 13, "soulfire", Material.BLAZE_POWDER, "&c&lSoulfire",
-            "&7Chance to ignite targets on hit.", "12% chance per rank.");
+            "&7Ability Book: chance to ignite targets.", "12% chance per rank.");
         addEnchant(inv, id, 15, "echo_burst", Material.ECHO_SHARD, "&d&lEcho Burst",
-            "&7Chance for a sonic burst and bonus damage.", "Short internal cooldown.");
+            "&7Ability Book: sonic burst and bonus damage.", "Short internal cooldown.");
         inv.setItem(31, item(Material.AMETHYST_SHARD, "&dSoul Essence",
             "&f" + maces.getEssence(id) + " available",
             "&7Earn 3 from each player kill.", "&7Purchases persist through restarts."));
@@ -298,8 +305,8 @@ public final class SoulEnchantManager implements Listener {
         boolean canBuy = !maxed && maces.getEssence(id) >= cost;
         inv.setItem(slot, item(maxed ? Material.NETHER_STAR : canBuy ? icon : Material.GRAY_DYE,
             name, "&7Current rank: &d" + level + "&8/&d3", effect, "&8" + flavour,
-            maxed ? "&aMAX RANK" : "&7Next rank: &d" + cost + " Essence",
-            canBuy ? "&eClick to purchase" : maxed ? "&aFully unlocked" : "&cNot enough Essence"));
+            maxed ? "&aMAX RANK" : "&7Ability book: &d" + cost + " Essence",
+            canBuy ? "&eClick to buy the book" : maxed ? "&aFully unlocked" : "&cNot enough Essence"));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -364,15 +371,14 @@ public final class SoulEnchantManager implements Listener {
             };
             if (event.getRawSlot() == 40) { openMainShop(player); return; }
             if (enchant.isEmpty()) return;
-            if (maces.purchaseEnchant(player.getUniqueId(), enchant)) {
-                maces.refreshMace(player);
+            if (purchaseAbilityBook(player, enchant)) {
                 player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.9f, 1.25f);
-                player.sendMessage(color("&8[&dSOUL FORGE&8] &aEnchantment upgraded!"));
+                player.sendMessage(color("&8[&dSOUL FORGE&8] &aAbility book purchased. Hold your Soul Mace and use the book."));
                 player.getWorld().spawnParticle(Particle.ENCHANT, player.getLocation().add(0, 1, 0),
                     35, 0.5, 0.7, 0.5, 0.6);
             } else {
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.8f);
-                player.sendMessage(color("&8[&dSOUL FORGE&8] &cNot enough Essence or this enchant is maxed."));
+                player.sendMessage(color("&8[&dSOUL FORGE&8] &cNot enough Essence, inventory space, or this enchant is maxed."));
             }
             openShop(player);
         }
@@ -406,6 +412,82 @@ public final class SoulEnchantManager implements Listener {
             + entry.material().name().toLowerCase().replace('_', ' ') + " &afor &d" + entry.price() + " Soul Essence&a."));
     }
 
+    private boolean purchaseAbilityBook(Player player, String enchant) {
+        UUID id = player.getUniqueId();
+        int level = maces.getEnchantLevel(id, enchant);
+        if (level >= 3) return false;
+        int cost = maces.getEnchantCost(id, enchant);
+        if (maces.getEssence(id) < cost) return false;
+        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
+        ItemMeta meta = book.getItemMeta();
+        String display = switch (enchant) {
+            case "rift_edge" -> "&b&lRift Edge Ability Book";
+            case "soulfire" -> "&c&lSoulfire Ability Book";
+            case "echo_burst" -> "&d&lEcho Burst Ability Book";
+            default -> "&dUnknown Ability Book";
+        };
+        meta.setDisplayName(color(display));
+        meta.setLore(List.of(
+            color("&8Soul Mace ability tome"),
+            color("&7Target: &bYour owner-bound Soul Mace"),
+            color("&7Current rank: &d" + level + "&8/&d3"),
+            color("&7New rank: &d" + (level + 1)),
+            color("&eHold your Soul Mace in the other hand"),
+            color("&eand right-click to apply.")
+        ));
+        meta.getPersistentDataContainer().set(customBookKey, PersistentDataType.STRING, enchant);
+        book.setItemMeta(meta);
+        Inventory preview = Bukkit.createInventory(null, 36);
+        preview.setContents(player.getInventory().getStorageContents());
+        if (!preview.addItem(book.clone()).isEmpty() || !maces.spendEssence(id, cost)) return false;
+        Map<Integer, ItemStack> overflow = player.getInventory().addItem(book);
+        if (!overflow.isEmpty()) {
+            maces.addEssence(id, cost);
+            return false;
+        }
+        player.sendMessage(color("&8[&dSOUL FORGE&8] &aPurchased " + ChatColor.stripColor(color(display))
+            + " &afor &d" + cost + " Essence&a."));
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onAbilityBookUse(PlayerInteractEvent event) {
+        if (event.getHand() == null || (event.getAction() != Action.RIGHT_CLICK_AIR
+            && event.getAction() != Action.RIGHT_CLICK_BLOCK)) return;
+        Player player = event.getPlayer();
+        ItemStack book = player.getInventory().getItem(event.getHand());
+        if (book == null || book.getType() != Material.ENCHANTED_BOOK || !book.hasItemMeta()) return;
+        String enchant = book.getItemMeta().getPersistentDataContainer()
+            .get(customBookKey, PersistentDataType.STRING);
+        if (enchant == null) return;
+        EquipmentSlot otherHand = event.getHand() == EquipmentSlot.HAND
+            ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
+        ItemStack mace = player.getInventory().getItem(otherHand);
+        if (!maces.isPlayersMaceItem(mace, player.getUniqueId())) {
+            player.sendMessage(color("&cHold your own Soul Mace in your other hand to apply this ability book."));
+            return;
+        }
+        event.setCancelled(true);
+        if (!maces.applyCustomEnchant(player.getUniqueId(), enchant)) {
+            player.sendMessage(color("&cThat ability is already at maximum rank."));
+            return;
+        }
+        if (book.getAmount() <= 1) player.getInventory().setItem(event.getHand(), null);
+        else book.setAmount(book.getAmount() - 1);
+        maces.refreshMace(player);
+        player.sendTitle(color("&b&lABILITY AWAKENED"), color("&f" + enchant.replace('_', ' ').toUpperCase()
+            + " &8• &dRank " + maces.getEnchantLevel(player.getUniqueId(), enchant)), 5, 35, 10);
+        player.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0),
+            42, 0.55, 0.8, 0.55, 0.08);
+        player.getWorld().spawnParticle(Particle.ENCHANT, player.getLocation().add(0, 1, 0),
+            55, 0.65, 0.9, 0.65, 0.9);
+        player.getWorld().spawnParticle(Particle.END_ROD, player.getLocation().add(0, 1, 0),
+            24, 0.45, 0.7, 0.45, 0.03);
+        player.getWorld().playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.85f, 1.2f);
+        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
+        player.sendMessage(color("&8[&dSOUL FORGE&8] &aYour Soul Mace awakened with a new ability."));
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onMaceEnchantHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player) || !(event.getEntity() instanceof LivingEntity target)) return;
@@ -417,6 +499,8 @@ public final class SoulEnchantManager implements Listener {
             target.setFireTicks(Math.max(target.getFireTicks(), 30 * fire));
             target.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, target.getLocation().add(0, 1, 0),
                 10 + fire * 4, 0.25, 0.35, 0.25, 0.01);
+            target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0),
+                8 + fire * 3, 0.25, 0.35, 0.25, 0.05);
             player.playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.45f, 1.5f);
         }
         int echo = maces.getEnchantLevel(player.getUniqueId(), "echo_burst");
@@ -426,6 +510,10 @@ public final class SoulEnchantManager implements Listener {
             echoCooldown.put(player.getUniqueId(), now + 8000L);
             event.setDamage(event.getDamage() + (1.5 * echo));
             target.getWorld().spawnParticle(Particle.SONIC_BOOM, target.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0);
+            target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0),
+                18, 0.4, 0.55, 0.4, 0.06);
+            target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0),
+                22, 0.35, 0.45, 0.35, 0.2);
             target.getWorld().playSound(target.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.45f, 1.5f);
             player.sendActionBar(color("&d✦ ECHO BURST"));
         }
