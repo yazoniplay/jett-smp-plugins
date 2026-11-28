@@ -8,20 +8,21 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class JettMacePlugin extends JavaPlugin {
     private MaceManager maceManager;
+    private MaceMenuManager menus;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         this.maceManager = new MaceManager(this);
+        this.menus = new MaceMenuManager(this, maceManager);
         getServer().getPluginManager().registerEvents(maceManager, this);
-        getLogger().info("JettMace enabled. Permanent mace progression is ready.");
+        getServer().getPluginManager().registerEvents(menus, this);
+        getLogger().info("JettMace enabled. Permanent mace progression and menus are ready.");
     }
 
     @Override
     public void onDisable() {
-        if (maceManager != null) {
-            maceManager.save();
-        }
+        if (maceManager != null) maceManager.save();
     }
 
     @Override
@@ -30,7 +31,6 @@ public final class JettMacePlugin extends JavaPlugin {
             sender.sendMessage("This command can only be used by a player.");
             return true;
         }
-
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             if (!player.hasPermission("jettmace.admin")) {
                 player.sendMessage(color("&cYou do not have permission."));
@@ -40,8 +40,7 @@ public final class JettMacePlugin extends JavaPlugin {
             player.sendMessage(color("&aJettMace configuration reloaded."));
             return true;
         }
-
-        maceManager.sendStats(player);
+        menus.openMain(player);
         return true;
     }
 
