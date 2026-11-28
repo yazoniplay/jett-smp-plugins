@@ -353,7 +353,7 @@ public final class SoulEnchantManager implements Listener {
             int first = holder.page() * pageSize;
             for (int i = first; i < Math.min(first + pageSize, entries.size()); i++) {
                 if (slots[i - first] != event.getRawSlot()) continue;
-                purchaseEntry(player, entries.get(i));
+                purchaseEntry(player, entries.get(i), holder.category().equals("blocks"));
                 openCategory(player, holder.category(), holder.page());
                 return;
             }
@@ -384,7 +384,12 @@ public final class SoulEnchantManager implements Listener {
         }
     }
 
-    private void purchaseEntry(Player player, ShopEntry entry) {
+    private void purchaseEntry(Player player, ShopEntry entry, boolean blockCategory) {
+        if (blockCategory && (!entry.material().isBlock() || !entry.material().isItem()
+            || entry.material() == Material.END_PORTAL_FRAME)) {
+            player.sendMessage(color("&cThat listing is not a permitted building block."));
+            return;
+        }
         UUID id = player.getUniqueId();
         ItemStack reward = new ItemStack(entry.material(), entry.amount());
         Inventory preview = Bukkit.createInventory(null, 36);
@@ -408,6 +413,10 @@ public final class SoulEnchantManager implements Listener {
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.35f);
         player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1, 0),
             12, 0.35, 0.5, 0.35, 0.02);
+        player.getWorld().spawnParticle(Particle.ENCHANT, player.getLocation().add(0, 1, 0),
+            18, 0.35, 0.5, 0.35, 0.45);
+        player.sendTitle(color("&b&lPURCHASE COMPLETE"), color("&f" + entry.amount() + "x "
+            + entry.material().name().toLowerCase().replace('_', ' ')), 3, 22, 8);
         player.sendMessage(color("&8[&bJETT MARKET&8] &aPurchased &f" + entry.amount() + "x "
             + entry.material().name().toLowerCase().replace('_', ' ') + " &afor &d" + entry.price() + " Soul Essence&a."));
     }
