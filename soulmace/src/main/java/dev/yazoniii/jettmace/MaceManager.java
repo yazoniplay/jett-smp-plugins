@@ -243,6 +243,174 @@ public final class MaceManager implements Listener {
             if (soundsEnabled(uuid)) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 0.9f);
         }
     }
+    // Developer-only hooks reuse the production progression data and presentation effects.
+    public void testSetLevel(Player player, int requestedLevel) {
+        Progress p = getProgress(player.getUniqueId());
+        int oldLevel = p.level;
+        p.level = Math.max(1, Math.min(1000, requestedLevel));
+        p.xp = 0;
+        if (p.level > oldLevel) p.upgradePoints += p.level - oldLevel;
+        refreshMace(player);
+        save();
+        player.sendMessage(color("&8[&bSOUL MACE TEST&8] &7Level set to &b" + p.level + "&7."));
+        if (p.level > oldLevel) showLevelUpVisual(player, p.level);
+    }
+
+    public void testAddXp(Player player, int amount) {
+        if (amount <= 0) return;
+        Progress p = getProgress(player.getUniqueId());
+        p.xp += Math.min(amount, 1000000);
+        int levels = 0;
+        while (p.xp >= xpForNextLevel(p.level) && p.level < 1000) {
+            p.xp -= xpForNextLevel(p.level);
+            p.level++;
+            p.upgradePoints++;
+            levels++;
+        }
+        refreshMace(player);
+        save();
+        player.sendMessage(color("&8[&bSOUL MACE TEST&8] &7Added &b" + amount + " XP&7. Level: &b" + p.level));
+        if (levels > 0) showLevelUpVisual(player, p.level);
+    }
+
+    private void showLevelUpVisual(Player player, int level) {
+        player.sendTitle(color("&b&lLEVEL UP!"), color("&fSoul Mace &bLevel " + level + " &8• &eDeveloper preview"), 8, 45, 14);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 45, 0.6, 0.9, 0.6, 0.12);
+        player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, player.getLocation().add(0, 1, 0), 30, 0.5, 0.75, 0.5, 0.05);
+        if (soundsEnabled(player.getUniqueId())) {
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.1f);
+            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 0.7f, 1.5f);
+        }
+    }
+
+    public boolean testAchievement(Player player, String id) {
+        String name = switch (id.toLowerCase(java.util.Locale.ROOT)) {
+            case "first_blood", "first-blood", "1" -> "First Blood";
+            case "getting_started", "getting-started", "10" -> "Getting Started";
+            case "rising_hunter", "rising-hunter", "25" -> "Rising Hunter";
+            case "veteran", "50" -> "Veteran";
+            case "centurion", "100" -> "Centurion";
+            case "elite_hunter", "elite-hunter", "250" -> "Elite Hunter";
+            case "legend", "500" -> "Legend";
+            case "mythic", "1000" -> "Mythic";
+            default -> null;
+        };
+        if (name == null) return false;
+        showAchievement(player, name);
+        return true;
+    }
+
+    public boolean testAwakening(Player player, int tier) {
+        if (tier < 1 || tier > 5) return false;
+        String[] names = {"Azure Awakening", "Astral Awakening", "Eclipse Awakening", "Celestial Awakening", "Sovereign Awakening"};
+        org.bukkit.Particle particle = tier >= 4 ? org.bukkit.Particle.END_ROD : tier >= 2 ? org.bukkit.Particle.ENCHANT : org.bukkit.Particle.SOUL;
+        player.sendTitle(color("&b&l" + names[tier - 1].toUpperCase(java.util.Locale.ROOT)), color("&fAwakening Tier &b" + tier + " &8• &ePreview"), 5, 45, 12);
+        player.getWorld().spawnParticle(particle, player.getLocation().add(0, 1, 0), 35 + tier * 8, 0.55, 0.9, 0.55, 0.06);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 12 + tier * 5, 0.45, 0.7, 0.45, 0.07);
+        if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 0.9f, 0.8f + tier * 0.2f);
+        return true;
+    }
+
+    public boolean testRelic(Player player, int index) {
+        String[] relics = {"Azure Heart", "Astral Compass", "Eclipse Sigil", "Celestial Core", "Sovereign Crown"};
+        if (index < 1 || index > relics.length) return false;
+        player.sendTitle(color("&d&lRELIC DISCOVERED"), color("&f" + relics[index - 1] + " &8• &bArchive preview"), 5, 45, 12);
+        player.sendMessage(color("&8[&bRELIC ARCHIVE&8] &d✦ &fDiscovered: &b&l" + relics[index - 1] + " &8(&7visual test only&8)"));
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 65, 0.65, 0.9, 0.65, 0.1);
+        player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, player.getLocation().add(0, 1, 0), 45, 0.55, 0.8, 0.55, 0.05);
+        if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 0.9f, 1.4f);
+        return true;
+    }
+
+    public boolean testCompleteTrial(Player player, boolean weekly) {
+        UUID uuid = player.getUniqueId();
+        prepareTrials(uuid);
+        String path = uuid + ".trials." + (weekly ? "weekly" : "daily");
+        boolean claimed = data.getBoolean(path + ".claimed", false);
+        data.set(path + ".progress", weekly ? getWeeklyTrialTarget() : getDailyTrialTarget());
+        data.set(path + ".claimed", true);
+        if (!claimed) {
+            Progress p = getProgress(uuid);
+            int essence = weekly ? getWeeklyTrialEssenceReward() : getDailyTrialEssenceReward();
+            int xp = weekly ? getWeeklyTrialXpReward() : getDailyTrialXpReward();
+            p.essence += essence;
+            p.xp += xp;
+            player.sendMessage(color("&8[&bSOUL TRIALS&8] &aTest completion granted &d+" + essence + " Essence &8• &b+" + xp + " XP&a."));
+        } else player.sendMessage(color("&8[&bSOUL TRIALS&8] &eAlready claimed this period. Showing visuals only."));
+        player.sendTitle(color(weekly ? "&d&lWEEKLY TRIAL COMPLETE" : "&b&lDAILY TRIAL COMPLETE"), color("&fDeveloper preview &8• &dSoul Trials"), 5, 40, 10);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), weekly ? 55 : 30, 0.7, 0.9, 0.7, 0.1);
+        player.getWorld().spawnParticle(weekly ? org.bukkit.Particle.END_ROD : org.bukkit.Particle.FIREWORK, player.getLocation().add(0, 1, 0), weekly ? 35 : 18, 0.55, 0.8, 0.55, 0.05);
+        if (soundsEnabled(uuid)) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, weekly ? 0.9f : 1.25f);
+        save();
+        return true;
+    }
+
+    public boolean testEnchant(Player player, String enchant) {
+        String key = enchant.toLowerCase(java.util.Locale.ROOT);
+        if (!applyCustomEnchant(player.getUniqueId(), key)) return false;
+        refreshMace(player);
+        int rank = getEnchantLevel(player.getUniqueId(), key);
+        player.sendTitle(color("&b&lABILITY AWAKENED"), color("&f" + key.replace('_', ' ').toUpperCase(java.util.Locale.ROOT) + " &8• &dRank " + rank + " &8(Preview)"), 5, 35, 10);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 42, 0.55, 0.8, 0.55, 0.08);
+        player.getWorld().spawnParticle(org.bukkit.Particle.ENCHANT, player.getLocation().add(0, 1, 0), 55, 0.65, 0.9, 0.65, 0.9);
+        player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, player.getLocation().add(0, 1, 0), 24, 0.45, 0.7, 0.45, 0.03);
+        if (soundsEnabled(player.getUniqueId())) {
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.85f, 1.2f);
+            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
+        }
+        save();
+        return true;
+    }
+
+    public void testSetStreak(Player player, int streak) {
+        Progress p = getProgress(player.getUniqueId());
+        p.streak = Math.max(0, Math.min(1000, streak));
+        int value = p.streak;
+        int reward = value >= 20 ? 25 : value >= 10 ? 12 : value >= 5 ? 5 : 0;
+        player.sendTitle(color("&d&lSOUL STREAK " + value), color(reward > 0 ? "&f+" + reward + " Soul Essence &8• &ePreview" : "&7Streak visual preview"), 3, 28, 8);
+        player.getWorld().spawnParticle(org.bukkit.Particle.CRIT, player.getLocation().add(0, 1, 0), 24 + Math.min(value, 40), 0.45, 0.65, 0.45, 0.18);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 12 + Math.min(value, 40), 0.4, 0.6, 0.4, 0.05);
+        if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f + (Math.min(value, 20) / 20f));
+        save();
+    }
+
+    public boolean testSetUpgrade(Player player, String upgrade, int level) {
+        String key = upgrade.toLowerCase(java.util.Locale.ROOT);
+        int max = switch (key) { case "power", "harvest", "guard" -> 10; case "momentum" -> 5; default -> 0; };
+        if (max == 0 || level < 0 || level > max) return false;
+        data.set(player.getUniqueId() + ".upgrades." + key, level);
+        refreshMace(player);
+        save();
+        player.sendMessage(color("&8[&bSOUL MACE TEST&8] &7Upgrade &b" + key + " &7set to &e" + level));
+        return true;
+    }
+
+    public void testPreviewVisual(Player player, String effect) {
+        switch (effect.toLowerCase(java.util.Locale.ROOT)) {
+            case "achievement" -> testAchievement(player, "first_blood");
+            case "levelup", "level-up" -> showLevelUpVisual(player, getLevel(player.getUniqueId()) + 1);
+            case "awakening" -> testAwakening(player, 5);
+            case "relic" -> testRelic(player, 5);
+            case "daily", "trial-daily" -> testCompleteTrial(player, false);
+            case "weekly", "trial-weekly" -> testCompleteTrial(player, true);
+            case "streak" -> testSetStreak(player, 20);
+            case "enchant" -> {
+                player.sendTitle(color("&d&lSOUL ENCHANT FORGE"), color("&fRift Edge • Soulfire • Echo Burst"), 5, 35, 10);
+                player.getWorld().spawnParticle(org.bukkit.Particle.ENCHANT, player.getLocation().add(0, 1, 0), 65, 0.65, 0.9, 0.65, 0.9);
+                player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 24, 0.45, 0.7, 0.45, 0.06);
+            }
+            default -> player.sendMessage(color("&cUnknown visual. Use achievement, levelup, awakening, relic, daily, weekly, streak or enchant."));
+        }
+    }
+
+    public void runTestVisualSuite(Player player) {
+        String[] effects = {"achievement", "levelup", "awakening", "relic", "daily", "weekly", "streak", "enchant"};
+        player.sendMessage(color("&8[&bSOUL MACE TEST&8] &aStarting visual preview sequence..."));
+        for (int i = 0; i < effects.length; i++) {
+            final String effect = effects[i];
+            Bukkit.getScheduler().runTaskLater(plugin, () -> { if (player.isOnline()) testPreviewVisual(player, effect); }, i * 35L);
+        }
+    }
     public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
     public void addEssence(UUID uuid, int amount) {
         if (amount <= 0) return;
