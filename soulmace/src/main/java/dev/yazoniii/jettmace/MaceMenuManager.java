@@ -144,14 +144,14 @@ public final class MaceMenuManager implements Listener {
             "&7Earn &b" + dailyTarget + " &7player kills today.",
             progressBar(dailyProgress, dailyTarget),
             "&7Progress: &f" + dailyProgress + "&8/&f" + dailyTarget,
-            dailyDone ? "&aREWARD CLAIMED" : "&7Reward: &d18 Essence &8+ &b25 XP"));
+            dailyDone ? "&aREWARD CLAIMED" : "&7Reward: &d" + maces.getDailyTrialEssenceReward() + " Essence &8+ &b" + maces.getDailyTrialXpReward() + " XP"));
         boolean weeklyDone = maces.isWeeklyTrialComplete(id);
         inv.setItem(24, item(weeklyDone ? Material.LIME_DYE : Material.NETHER_STAR,
             "&d&lWeekly Trial: Soul Ascendant",
             "&7Earn &b" + weeklyTarget + " &7player kills this week.",
             progressBar(weeklyProgress, weeklyTarget),
             "&7Progress: &f" + weeklyProgress + "&8/&f" + weeklyTarget,
-            weeklyDone ? "&aREWARD CLAIMED" : "&7Reward: &d65 Essence &8+ &b90 XP"));
+            weeklyDone ? "&aREWARD CLAIMED" : "&7Reward: &d" + maces.getWeeklyTrialEssenceReward() + " Essence &8+ &b" + maces.getWeeklyTrialXpReward() + " XP"));
         inv.setItem(31, item(Material.AMETHYST_SHARD, "&dSoul Essence",
             "&7Current balance: &d" + maces.getEssence(id),
             "&7Complete objectives through normal PvP.",
