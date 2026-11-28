@@ -1,0 +1,15 @@
+plugins {
+    id 'base'
+}
+
+allprojects {
+    group = 'dev.yazoniii.jett'
+    version = '1.0.0'
+}
+
+subprojects {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://repo.purpurmc.org/snapshots' }
+    }
+}
