@@ -420,6 +420,27 @@ public final class MaceManager implements Listener {
     }
 
     public void runTestVisualSuite(Player player) {
+        UUID uuid = player.getUniqueId();
+        Progress p = getProgress(uuid);
+        String[] names = {"Level data", "XP data", "Kill data", "Streak data", "Essence data",
+            "Rift Edge rank", "Soulfire rank", "Echo Burst rank", "Power upgrade",
+            "Harvest upgrade", "Guard upgrade", "Momentum upgrade"};
+        boolean[] checks = {p.level >= 1, p.xp >= 0, p.kills >= 0, p.streak >= 0, p.essence >= 0,
+            getEnchantLevel(uuid, "rift_edge") >= 0 && getEnchantLevel(uuid, "rift_edge") <= 3,
+            getEnchantLevel(uuid, "soulfire") >= 0 && getEnchantLevel(uuid, "soulfire") <= 3,
+            getEnchantLevel(uuid, "echo_burst") >= 0 && getEnchantLevel(uuid, "echo_burst") <= 3,
+            getUpgradeLevel(uuid, "power") >= 0 && getUpgradeLevel(uuid, "power") <= 10,
+            getUpgradeLevel(uuid, "harvest") >= 0 && getUpgradeLevel(uuid, "harvest") <= 10,
+            getUpgradeLevel(uuid, "guard") >= 0 && getUpgradeLevel(uuid, "guard") <= 10,
+            getUpgradeLevel(uuid, "momentum") >= 0 && getUpgradeLevel(uuid, "momentum") <= 5};
+        int passed = 0;
+        player.sendMessage(color("&8[&bSOUL MACE TEST&8] &fRunning 12 progression integrity checks..."));
+        for (int i = 0; i < checks.length; i++) {
+            if (checks[i]) passed++;
+            player.sendMessage(color((checks[i] ? "&aPASS &7" : "&cFAIL &7") + names[i]));
+        }
+        player.sendMessage(color("&8[&bSOUL MACE TEST&8] &fDiagnostics: " + (checks.length - passed == 0 ? "&a" : "&c")
+            + passed + "&7/&f" + checks.length + " checks passed."));
         String[] effects = {"achievement", "levelup", "awakening", "relic", "daily", "weekly", "streak", "enchant"};
         player.sendMessage(color("&8[&bSOUL MACE TEST&8] &aStarting visual preview sequence..."));
         for (int i = 0; i < effects.length; i++) {
