@@ -13,3 +13,6 @@ permissions:
   jettmace.admin:
     description: Allows administrative Soul Mace commands.
     default: op
+  jettmace.test:
+    description: Allows use of Soul Mace testing commands.
+    default: op
