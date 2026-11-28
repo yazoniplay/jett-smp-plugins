@@ -385,15 +385,31 @@ public final class MaceManager implements Listener {
         return true;
     }
 
+    private void testTrialVisual(Player player, boolean weekly) {
+        player.sendTitle(color(weekly ? "&d&lWEEKLY TRIAL COMPLETE" : "&b&lDAILY TRIAL COMPLETE"), color("&fDeveloper visual preview &8• &dSoul Trials"), 5, 40, 10);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), weekly ? 55 : 30, 0.7, 0.9, 0.7, 0.1);
+        player.getWorld().spawnParticle(weekly ? org.bukkit.Particle.END_ROD : org.bukkit.Particle.FIREWORK, player.getLocation().add(0, 1, 0), weekly ? 35 : 18, 0.55, 0.8, 0.55, 0.05);
+        if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, weekly ? 0.9f : 1.25f);
+    }
+
+    private void testStreakVisual(Player player, int value) {
+        int safe = Math.max(0, Math.min(value, 1000));
+        int reward = safe >= 20 ? 25 : safe >= 10 ? 12 : safe >= 5 ? 5 : 0;
+        player.sendTitle(color("&d&lSOUL STREAK " + safe), color(reward > 0 ? "&f+" + reward + " Soul Essence &8• &ePreview only" : "&7Streak visual preview"), 3, 28, 8);
+        player.getWorld().spawnParticle(org.bukkit.Particle.CRIT, player.getLocation().add(0, 1, 0), 24 + Math.min(safe, 40), 0.45, 0.65, 0.45, 0.18);
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 12 + Math.min(safe, 40), 0.4, 0.6, 0.4, 0.05);
+        if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f + (Math.min(safe, 20) / 20f));
+    }
+
     public void testPreviewVisual(Player player, String effect) {
         switch (effect.toLowerCase(java.util.Locale.ROOT)) {
             case "achievement" -> testAchievement(player, "first_blood");
             case "levelup", "level-up" -> showLevelUpVisual(player, getLevel(player.getUniqueId()) + 1);
             case "awakening" -> testAwakening(player, 5);
             case "relic" -> testRelic(player, 5);
-            case "daily", "trial-daily" -> testCompleteTrial(player, false);
-            case "weekly", "trial-weekly" -> testCompleteTrial(player, true);
-            case "streak" -> testSetStreak(player, 20);
+            case "daily", "trial-daily" -> testTrialVisual(player, false);
+            case "weekly", "trial-weekly" -> testTrialVisual(player, true);
+            case "streak" -> testStreakVisual(player, 20);
             case "enchant" -> {
                 player.sendTitle(color("&d&lSOUL ENCHANT FORGE"), color("&fRift Edge • Soulfire • Echo Burst"), 5, 35, 10);
                 player.getWorld().spawnParticle(org.bukkit.Particle.ENCHANT, player.getLocation().add(0, 1, 0), 65, 0.65, 0.9, 0.65, 0.9);
