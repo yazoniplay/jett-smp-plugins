@@ -1,0 +1,16 @@
+# Progression settings
+starting-level: 1
+starting-xp: 0
+
+# Every kill awards this much XP and increases the permanent kill count.
+xp-per-kill: 10
+
+# XP needed for the next level = base-xp + (current-level - 1) * xp-per-level.
+base-xp: 50
+xp-per-level: 25
+
+# Damage bonus is applied to hits dealt while holding the Soul Mace.
+# Example: 2.0 means +2% damage per mace level above level 1.
+damage-percent-per-level: 2.0
+
+mace-name: "<gold><bold>☠ Soul Mace</bold></gold>"
