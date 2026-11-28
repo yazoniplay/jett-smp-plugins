@@ -101,6 +101,20 @@ public final class MaceManager implements Listener {
 
     public int getKills(UUID uuid) { return getProgress(uuid).kills; }
     public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
+    public void addEssence(UUID uuid, int amount) {
+        if (amount <= 0) return;
+        Progress p = getProgress(uuid);
+        p.essence += amount;
+        save();
+    }
+    public boolean spendEssence(UUID uuid, int amount) {
+        if (amount < 0) return false;
+        Progress p = getProgress(uuid);
+        if (p.essence < amount) return false;
+        p.essence -= amount;
+        save();
+        return true;
+    }
     public int getEnchantLevel(UUID uuid, String enchant) {
         return data.getInt(uuid + ".enchants." + enchant, 0);
     }
