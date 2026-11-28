@@ -58,6 +58,75 @@ public final class JettMacePlugin extends JavaPlugin {
                 player.sendMessage(color("&bSoul Mace &8» &aRemoved " + removed + " test mannequin(s) from this world."));
                 return true;
             }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("level")) {
+                if (args.length != 3) { player.sendMessage(color("&cUsage: /soulmace test level <number>")); return true; }
+                try { maceManager.testSetLevel(player, Integer.parseInt(args[2])); }
+                catch (NumberFormatException ex) { player.sendMessage(color("&cLevel must be a whole number.")); }
+                return true;
+            }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("xp")) {
+                if (args.length != 3) { player.sendMessage(color("&cUsage: /soulmace test xp <amount>")); return true; }
+                try { maceManager.testAddXp(player, Integer.parseInt(args[2])); }
+                catch (NumberFormatException ex) { player.sendMessage(color("&cXP must be a whole number.")); }
+                return true;
+            }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("essence")) {
+                if (args.length != 3) { player.sendMessage(color("&cUsage: /soulmace test essence <amount>")); return true; }
+                try {
+                    int amount = Integer.parseInt(args[2]);
+                    if (amount <= 0 || amount > 1000000) throw new NumberFormatException();
+                    maceManager.addEssence(player.getUniqueId(), amount);
+                    player.sendMessage(color("&8[&bSOUL MACE TEST&8] &aAdded &d" + amount + " Soul Essence&a."));
+                } catch (NumberFormatException ex) { player.sendMessage(color("&cAmount must be between 1 and 1000000.")); }
+                return true;
+            }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("achievement")) {
+                if (args.length != 3 || !maceManager.testAchievement(player, args.length == 3 ? args[2] : "")) {
+                    player.sendMessage(color("&cUsage: /soulmace test achievement <first_blood|getting_started|rising_hunter|veteran|centurion|elite_hunter|legend|mythic>"));
+                }
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("awakening")) {
+                try { if (!maceManager.testAwakening(player, Integer.parseInt(args[2]))) player.sendMessage(color("&cAwakening tier must be 1-5.")); }
+                catch (NumberFormatException ex) { player.sendMessage(color("&cAwakening tier must be 1-5.")); }
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("relic")) {
+                try { if (!maceManager.testRelic(player, Integer.parseInt(args[2]))) player.sendMessage(color("&cRelic index must be 1-5.")); }
+                catch (NumberFormatException ex) { player.sendMessage(color("&cRelic index must be 1-5.")); }
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("trial")) {
+                if (args[2].equalsIgnoreCase("daily")) maceManager.testCompleteTrial(player, false);
+                else if (args[2].equalsIgnoreCase("weekly")) maceManager.testCompleteTrial(player, true);
+                else player.sendMessage(color("&cUsage: /soulmace test trial <daily|weekly>"));
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("enchant")) {
+                if (!maceManager.testEnchant(player, args[2])) player.sendMessage(color("&cUnknown enchant or already at maximum rank. Use rift_edge, soulfire or echo_burst."));
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("streak")) {
+                try { maceManager.testSetStreak(player, Integer.parseInt(args[2])); }
+                catch (NumberFormatException ex) { player.sendMessage(color("&cStreak must be a whole number.")); }
+                return true;
+            }
+            if (args.length == 4 && args[1].equalsIgnoreCase("upgrade")) {
+                try {
+                    if (!maceManager.testSetUpgrade(player, args[2], Integer.parseInt(args[3]))) {
+                        player.sendMessage(color("&cUsage: /soulmace test upgrade <power|harvest|guard|momentum> <level>"));
+                    }
+                } catch (NumberFormatException ex) { player.sendMessage(color("&cUpgrade level must be a whole number.")); }
+                return true;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("visual")) {
+                maceManager.testPreviewVisual(player, args[2]);
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("all")) {
+                maceManager.runTestVisualSuite(player);
+                return true;
+            }
             if (args.length == 3 && args[1].equalsIgnoreCase("give")) {
                 Player target = getServer().getPlayerExact(args[2]);
                 if (target == null) {
@@ -73,7 +142,18 @@ public final class JettMacePlugin extends JavaPlugin {
                 return true;
             }
             player.sendMessage(color("&b&lSOUL MACE TEST TOOLS"));
-            player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));
+            player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));;
+            player.sendMessage(color("&7/soulmace test level <number> &8- &fSet your level and preview level-up"));
+            player.sendMessage(color("&7/soulmace test xp <amount> &8- &fAdd XP"));
+            player.sendMessage(color("&7/soulmace test essence <amount> &8- &fAdd Soul Essence"));
+            player.sendMessage(color("&7/soulmace test achievement <id> &8- &fPreview achievement unlocks"));
+            player.sendMessage(color("&7/soulmace test awakening|relic <1-5> &8- &fPreview milestones"));
+            player.sendMessage(color("&7/soulmace test trial <daily|weekly> &8- &fComplete a trial"));
+            player.sendMessage(color("&7/soulmace test enchant <id> &8- &fApply a custom enchant"));
+            player.sendMessage(color("&7/soulmace test streak <amount> &8- &fSet streak and preview"));
+            player.sendMessage(color("&7/soulmace test upgrade <id> <level> &8- &fSet an upgrade"));
+            player.sendMessage(color("&7/soulmace test visual <effect> &8- &fPreview a visual"));
+            player.sendMessage(color("&7/soulmace test all &8- &fRun the visual test sequence"))
             player.sendMessage(color("&7/soulmace test mannequin &8- &fSpawn a damage test mannequin"));
             player.sendMessage(color("&7/soulmace test remove &8- &fRemove mannequins in this world"));
             return true;
