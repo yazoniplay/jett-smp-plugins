@@ -133,17 +133,24 @@ public final class SoulHudManager implements Listener {
             : kills >= 50 ? "HUNTER" : kills >= 10 ? "ROOKIE" : "UNRANKED";
         String rankColor = kills >= 500 ? "&d&l" : kills >= 250 ? "&6&l" : kills >= 100 ? "&c&l"
             : kills >= 50 ? "&b&l" : kills >= 10 ? "&a" : "&7";
-        return Map.of(
-            "%player%", player.getName(),
-            "%rank%", rank,
-            "%rank_color%", rankColor,
-            "%level%", String.valueOf(level),
-            "%kills%", String.valueOf(kills),
-            "%xp%", String.valueOf(xp),
-            "%xp_required%", String.valueOf(needed),
-            "%streak%", String.valueOf(maces.getStreak(id)),
-            "%essence%", String.valueOf(maces.getEssence(id))
-        );
+        int barFilled = needed <= 0 ? 0 : Math.min(10, (int) Math.floor((double) xp / needed * 10));
+        String xpBar = "&b" + "▰".repeat(barFilled) + "&8" + "▱".repeat(10 - barFilled);
+        Map<String, String> values = new HashMap<>();
+        values.put("%player%", player.getName());
+        values.put("%rank%", rank);
+        values.put("%rank_color%", rankColor);
+        values.put("%level%", String.valueOf(level));
+        values.put("%kills%", String.valueOf(kills));
+        values.put("%xp%", String.valueOf(xp));
+        values.put("%xp_required%", String.valueOf(needed));
+        values.put("%xp_bar%", xpBar);
+        values.put("%streak%", String.valueOf(maces.getStreak(id)));
+        values.put("%essence%", String.valueOf(maces.getEssence(id)));
+        values.put("%awakening%", maces.getAwakeningName(id));
+        values.put("%relics%", maces.getRelicCount(id) + "/5");
+        values.put("%daily_trial%", maces.getDailyTrialProgress(id) + "/" + maces.getDailyTrialTarget());
+        values.put("%weekly_trial%", maces.getWeeklyTrialProgress(id) + "/" + maces.getWeeklyTrialTarget());
+        return values;
     }
 
     private String apply(String text, Map<String, String> values) {
