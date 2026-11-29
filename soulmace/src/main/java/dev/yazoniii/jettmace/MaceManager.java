@@ -448,6 +448,48 @@ public final class MaceManager implements Listener {
             Bukkit.getScheduler().runTaskLater(plugin, () -> { if (player.isOnline()) testPreviewVisual(player, effect); }, i * 35L);
         }
     }
+    public void adminSetCoins(Player target, int amount) {
+        Progress p = getProgress(target.getUniqueId());
+        p.essence = amount;
+        save();
+    }
+
+    public void adminSetLevel(Player target, int level) {
+        Progress p = getProgress(target.getUniqueId());
+        int bounded = Math.max(1, Math.min(1000, level));
+        p.upgradePoints = Math.max(0, p.upgradePoints + bounded - p.level);
+        p.level = bounded;
+        p.xp = 0;
+        refreshMace(target);
+        save();
+    }
+
+    public void adminSetStreak(Player target, int streak) {
+        Progress p = getProgress(target.getUniqueId());
+        p.streak = Math.max(0, Math.min(1000000, streak));
+        refreshMace(target);
+        save();
+    }
+
+    public void adminResetProgress(Player target) {
+        UUID uuid = target.getUniqueId();
+        String path = uuid.toString();
+        data.set(path + ".kills", 0);
+        data.set(path + ".xp", 0);
+        data.set(path + ".level", Math.max(1, plugin.getConfig().getInt("starting-level", 1)));
+        data.set(path + ".streak", 0);
+        data.set(path + ".upgrade-points", 0);
+        data.set(path + ".essence", 0);
+        data.set(path + ".upgrades", null);
+        data.set(path + ".enchants", null);
+        data.set(path + ".trials", null);
+        data.set(path + ".bounty", 0);
+        progress.remove(uuid);
+        getProgress(uuid);
+        refreshMace(target);
+        save();
+    }
+
     public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
     public int getCoins(UUID uuid) { return getProgress(uuid).essence; }
     public void addCoins(UUID uuid, int amount) { addEssence(uuid, amount); }
