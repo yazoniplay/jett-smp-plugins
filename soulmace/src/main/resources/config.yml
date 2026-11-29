@@ -50,6 +50,11 @@ trials:
 # Use legacy ampersand formatting, for example: "&b&lSoul Mace".
 mace-name: "&b&l☠ Soul Mace"
 
+# Enable only after the JettSMP-SoulMace-Resource-Pack is installed by players
+# or hosted and configured as the server resource pack.
+resource-pack:
+  enabled: false
+
 # Live HUD. Set enabled to false to leave the corresponding vanilla UI untouched.
 hud:
   update-interval-ticks: 10
