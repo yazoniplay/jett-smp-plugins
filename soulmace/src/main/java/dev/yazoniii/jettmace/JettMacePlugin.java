@@ -205,6 +205,7 @@ public final class JettMacePlugin extends JavaPlugin {
                 return true;
             }
             reloadConfig();
+            for (Player online : getServer().getOnlinePlayers()) maceManager.refreshMace(online);
             if (hud != null) hud.refreshAll();
             player.sendMessage(color("&aJettMace configuration reloaded."));
             return true;
