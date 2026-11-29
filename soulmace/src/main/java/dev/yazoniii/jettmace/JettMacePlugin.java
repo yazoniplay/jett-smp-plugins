@@ -299,7 +299,8 @@ public final class JettMacePlugin extends JavaPlugin {
         int amount;
         try {
             amount = Integer.parseInt(args[2]);
-            if (amount < 0 || amount > 1000) throw new NumberFormatException();
+            int maximum = args[0].equalsIgnoreCase("setlevel") ? 100 : 1000;
+            if (amount < 0 || amount > maximum) throw new NumberFormatException();
             if (args[0].equalsIgnoreCase("setlevel") && amount < 1) throw new NumberFormatException();
         } catch (NumberFormatException ex) {
             sender.sendMessage(color(args[0].equalsIgnoreCase("setlevel")
