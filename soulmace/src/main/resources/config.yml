@@ -65,7 +65,7 @@ hud:
       - "&7Awakening: &b%awakening%"
       - "&7Relics: &d%relics%"
       - "&7Daily Trial: &b%daily_trial%"
-      - "&7Soul Essence: &d%essence%"
+      - "&7Jett Coins: &d%essence%"
       - "&8 "
       - "&bplay.jett-smp.net"
   tablist:
@@ -80,7 +80,7 @@ hud:
       - "&7Player: &f%player%"
       - "&7Mace: &bLevel %level% &8• &c%kills% kills"
       - "&7Awakening: &b%awakening% &8• &d%relics% relics"
-      - "&7Soul Essence: &d%essence%"
+      - "&7Jett Coins: &d%essence%"
       - "&bplay.jett-smp.net"
       - "&8&m--------------------------------"
     player-name-format: "%rank_color%%player% &8• &b%level%"
