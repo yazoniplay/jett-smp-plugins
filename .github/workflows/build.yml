@@ -28,3 +28,10 @@ jobs:
         with:
           name: JettMace
           path: soulmace/build/libs/*.jar
+      - name: Package Soul Mace resource pack
+        run: cd resource-pack && zip -r ../JettSMP-SoulMace-Resource-Pack.zip .
+      - name: Upload Soul Mace resource pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: JettSMP-SoulMace-Resource-Pack
+          path: JettSMP-SoulMace-Resource-Pack.zip
