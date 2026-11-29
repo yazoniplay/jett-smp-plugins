@@ -13,6 +13,29 @@ xp-per-level: 25
 # Example: 2.0 means +2% damage per mace level above level 1.
 damage-percent-per-level: 2.0
 
+# Jett Coins economy. Existing balances remain stored in the old essence field for compatibility.
+economy:
+  coins-per-kill: 3
+
+# /sell payouts per item. Custom-named items and Soul Maces are protected.
+sell-prices:
+  DIAMOND: 8
+  EMERALD: 10
+  GOLD_INGOT: 3
+  IRON_INGOT: 2
+  NETHERITE_INGOT: 35
+  ANCIENT_DEBRIS: 18
+  DIAMOND_BLOCK: 72
+  EMERALD_BLOCK: 90
+  GOLD_BLOCK: 27
+  IRON_BLOCK: 18
+  ENDER_PEARL: 4
+  BLAZE_ROD: 4
+  GHAST_TEAR: 8
+  TOTEM_OF_UNDYING: 80
+  GOLDEN_APPLE: 8
+  COOKED_BEEF: 1
+
 # Daily and weekly PvP trials. Resets use UTC to keep schedules consistent.
 trials:
   daily-kills: 4
