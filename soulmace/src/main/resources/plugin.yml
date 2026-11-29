@@ -12,6 +12,12 @@ commands:
     description: View your Soul Mace progression.
     usage: /soulmace [shop|reload|test]
     aliases: [smace, mace]
+  sell:
+    description: Sell supported items from your hand or inventory for Jett Coins.
+    usage: /sell <hand|all>
+  bounty:
+    description: Place a Jett Coins bounty on another online player.
+    usage: /bounty <player> <amount>
 permissions:
   jettmace.admin:
     description: Allows administrative Soul Mace commands.
