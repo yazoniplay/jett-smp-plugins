@@ -267,6 +267,7 @@ public final class MaceManager implements Listener {
             p.upgradePoints++;
             levels++;
         }
+        if (p.level >= 100) p.xp = 0;
         refreshMace(player);
         save();
         player.sendMessage(color("&8[&bSOUL MACE TEST&8] &7Added &b" + amount + " XP&7. Level: &b" + p.level));
