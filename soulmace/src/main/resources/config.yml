@@ -17,6 +17,7 @@ damage-percent-per-level: 2.0
 economy:
   coins-per-kill: 3
   bounty-claim-cooldown-minutes: 30
+  kill-farm-cooldown-minutes: 5
 
 # /sell payouts per item. Custom-named items and Soul Maces are protected.
 sell-prices:
