@@ -54,6 +54,21 @@ public final class JettMacePlugin extends JavaPlugin {
             sender.sendMessage("This command can only be used by a player.");
             return true;
         }
+        if (commandName.equals("daily")) {
+            if (maceManager.claimDailyReward(player)) return true;
+            player.sendMessage(color("&cYou have already claimed today's daily reward. Come back after the UTC reset."));
+            return true;
+        }
+        if (commandName.equals("prestige")) {
+            int prestige = maceManager.getPrestige(player.getUniqueId());
+            if (maceManager.prestige(player)) return true;
+            if (prestige >= getConfig().getInt("progression.max-prestige", 10)) {
+                player.sendMessage(color("&cYou have reached the maximum prestige rank."));
+            } else {
+                player.sendMessage(color("&cYou need Soul Mace level 100 to prestige. Current level: &b" + maceManager.getLevel(player.getUniqueId())));
+            }
+            return true;
+        }
         if (command.getName().equalsIgnoreCase("sell")) {
             handleSell(player, args);
             return true;
@@ -189,7 +204,7 @@ public final class JettMacePlugin extends JavaPlugin {
             }
             player.sendMessage(color("&b&lSOUL MACE TEST TOOLS"));
             player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));
-            player.sendMessage(color("&7/soulmace test level <number> &8- &fSet your level and preview level-up"));
+            player.sendMessage(color("&7/soulmace test level <number> &8- &fSet your level (1-100) and preview level-up"));
             player.sendMessage(color("&7/soulmace test xp <amount> &8- &fAdd XP"));
             player.sendMessage(color("&7/soulmace test essence <amount> &8- &fAdd Jett Coins"));
             player.sendMessage(color("&7/soulmace test achievement <id> &8- &fPreview achievement unlocks"));
@@ -288,7 +303,7 @@ public final class JettMacePlugin extends JavaPlugin {
             if (args[0].equalsIgnoreCase("setlevel") && amount < 1) throw new NumberFormatException();
         } catch (NumberFormatException ex) {
             sender.sendMessage(color(args[0].equalsIgnoreCase("setlevel")
-                ? "&cLevel must be between 1 and 1000." : "&cStreak must be between 0 and 1000."));
+                ? "&cLevel must be between 1 and 100." : "&cStreak must be between 0 and 1000."));
             return;
         }
         if (args[0].equalsIgnoreCase("setlevel")) {
