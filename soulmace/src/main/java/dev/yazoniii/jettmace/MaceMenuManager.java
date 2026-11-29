@@ -92,9 +92,10 @@ public final class MaceMenuManager implements Listener {
             Material.DIAMOND, Material.NETHER_STAR, Material.BEACON, Material.DRAGON_BREATH, Material.NETHER_STAR, Material.END_CRYSTAL, Material.DRAGON_EGG};
         String[] names = {"Sharpened Core", "Soul Guard", "Azure Awakening", "Deep Reserves",
             "Astral Awakening", "Eclipse Awakening", "Celestial Awakening", "Sovereign Awakening", "Abyssal Trial", "Prestige Awakened"};
+        int[] milestoneSlots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21};
         for (int i = 0; i < levels.length; i++) {
             boolean unlocked = level >= levels[i];
-            inv.setItem(10 + i, item(unlocked ? icons[i] : Material.GRAY_DYE,
+            inv.setItem(milestoneSlots[i], item(unlocked ? icons[i] : Material.GRAY_DYE,
                 (unlocked ? "&b&l" : "&8") + names[i],
                 "&7Unlocks at level &b" + levels[i],
                 unlocked ? "&aUNLOCKED" : "&cLOCKED",
