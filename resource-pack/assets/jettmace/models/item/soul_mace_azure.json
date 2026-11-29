@@ -1,1 +1,1 @@
-{"parent":"jettmace:item/soul_mace_base","textures":{"3":"jettmace:item/soul_mace_azure"}}
+{"parent":"jettmace:item/soul_mace_base","textures":{"layer0":"jettmace:item/soul_mace_azure"}}
