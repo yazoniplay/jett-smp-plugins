@@ -515,57 +515,77 @@ public final class SoulEnchantManager implements Listener {
         ItemStack hand = player.getInventory().getItemInMainHand();
         if (!maces.isPlayersMaceItem(hand, player.getUniqueId())) hand = player.getInventory().getItemInOffHand();
         if (!maces.isPlayersMaceItem(hand, player.getUniqueId())) return;
+
         int fire = maces.getEnchantLevel(player.getUniqueId(), "soulfire");
         int inferno = maces.getEnchantLevel(player.getUniqueId(), "inferno");
-        if (fire > 0 && Math.random() < 0.12 * fire) {
-            event.setDamage(event.getDamage() + 0.9 * fire);
+        int voidStrike = maces.getEnchantLevel(player.getUniqueId(), "void_strike");
+        int frost = maces.getEnchantLevel(player.getUniqueId(), "frostbite");
+        int echo = maces.getEnchantLevel(player.getUniqueId(), "echo_burst");
+        long now = System.currentTimeMillis();
+        boolean echoReady = now >= echoCooldown.getOrDefault(player.getUniqueId(), 0L);
+
+        // Only one offensive proc can activate per hit. This prevents six max-rank
+        // enchants from stacking into an unavoidable one-shot combo.
+        double fireChance = fire * 0.05;
+        double infernoChance = inferno * 0.05;
+        double voidChance = voidStrike * 0.06;
+        double frostChance = frost * 0.07;
+        double echoChance = echoReady ? echo * 0.05 : 0.0;
+        double roll = Math.random();
+        double cursor = fireChance;
+
+        if (fire > 0 && roll < cursor) {
+            double bonus = 0.7 * fire;
+            event.setDamage(event.getDamage() + bonus);
             target.setFireTicks(Math.max(target.getFireTicks(), 30 * fire));
-            target.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, target.getLocation().add(0, 1, 0), 16 + fire * 5, 0.3, 0.45, 0.3, 0.02);
+            target.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, target.getLocation().add(0, 1, 0), 18 + fire * 5, 0.3, 0.45, 0.3, 0.02);
             target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0), 12 + fire * 4, 0.3, 0.4, 0.3, 0.06);
-            player.playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.65f, 1.3f);
-            player.sendActionBar(color("&c✦ SOULFIRE &f+" + String.format(java.util.Locale.US, "%.1f", 0.9 * fire) + " damage"));
+            target.getWorld().playSound(target.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.7f, 1.25f);
+            player.sendActionBar(color("&c✦ SOULFIRE &f+" + String.format(java.util.Locale.US, "%.1f", bonus) + " damage"));
+            return;
         }
-        if (inferno > 0 && Math.random() < 0.10 * inferno) {
-            double bonusDamage = 1.25 * inferno;
-            event.setDamage(event.getDamage() + bonusDamage);
-            target.setFireTicks(Math.max(target.getFireTicks(), 45 * inferno));
+        cursor += infernoChance;
+        if (inferno > 0 && roll < cursor) {
+            double bonus = 1.0 * inferno;
+            event.setDamage(event.getDamage() + bonus);
+            target.setFireTicks(Math.max(target.getFireTicks(), 40 * inferno));
             target.getWorld().spawnParticle(Particle.FLAME, target.getLocation().add(0, 1, 0), 24 + inferno * 7, 0.35, 0.5, 0.35, 0.04);
             target.getWorld().spawnParticle(Particle.LAVA, target.getLocation().add(0, 1, 0), 8 + inferno * 3, 0.25, 0.35, 0.25, 0.02);
             target.getWorld().playSound(target.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 0.8f);
-            player.sendActionBar(color("&6✦ INFERNO &f+" + String.format(java.util.Locale.US, "%.1f", bonusDamage) + " damage"));
+            player.sendActionBar(color("&6✦ INFERNO &f+" + String.format(java.util.Locale.US, "%.1f", bonus) + " damage"));
+            return;
         }
-        int voidStrike = maces.getEnchantLevel(player.getUniqueId(), "void_strike");
-        if (voidStrike > 0 && Math.random() < 0.09 * voidStrike) {
-            double bonusDamage = 2.5 * voidStrike;
-            event.setDamage(event.getDamage() + bonusDamage);
-            target.getWorld().spawnParticle(Particle.REVERSE_PORTAL, target.getLocation().add(0, 1, 0), 30 + voidStrike * 10, 0.35, 0.55, 0.35, 0.12);
-            target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 18 + voidStrike * 6, 0.3, 0.45, 0.3, 0.25);
+        cursor += voidChance;
+        if (voidStrike > 0 && roll < cursor) {
+            double bonus = 1.5 * voidStrike;
+            event.setDamage(event.getDamage() + bonus);
+            target.getWorld().spawnParticle(Particle.REVERSE_PORTAL, target.getLocation().add(0, 1, 0), 32 + voidStrike * 10, 0.35, 0.55, 0.35, 0.12);
+            target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 20 + voidStrike * 6, 0.3, 0.45, 0.3, 0.25);
             target.getWorld().playSound(target.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 0.7f);
-            player.sendActionBar(color("&5✦ VOID STRIKE &f+" + String.format(java.util.Locale.US, "%.1f", bonusDamage) + " damage"));
+            player.sendActionBar(color("&5✦ VOID STRIKE &f+" + String.format(java.util.Locale.US, "%.1f", bonus) + " damage"));
+            return;
         }
-        int frost = maces.getEnchantLevel(player.getUniqueId(), "frostbite");
-        if (frost > 0 && Math.random() < 0.14 * frost) {
-            double bonusDamage = 0.8 * frost;
-            event.setDamage(event.getDamage() + bonusDamage);
-            target.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 35 + frost * 15, Math.min(2, frost - 1), true, true, true));
-            target.getWorld().spawnParticle(Particle.SNOWFLAKE, target.getLocation().add(0, 1, 0), 22 + frost * 7, 0.35, 0.5, 0.35, 0.03);
-            target.getWorld().spawnParticle(Particle.CLOUD, target.getLocation().add(0, 1, 0), 12 + frost * 4, 0.25, 0.35, 0.25, 0.02);
+        cursor += frostChance;
+        if (frost > 0 && roll < cursor) {
+            double bonus = 0.6 * frost;
+            event.setDamage(event.getDamage() + bonus);
+            target.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 30 + frost * 15, Math.min(1, frost - 1), true, true, true));
+            target.getWorld().spawnParticle(Particle.SNOWFLAKE, target.getLocation().add(0, 1, 0), 24 + frost * 7, 0.35, 0.5, 0.35, 0.03);
+            target.getWorld().spawnParticle(Particle.CLOUD, target.getLocation().add(0, 1, 0), 14 + frost * 4, 0.25, 0.35, 0.25, 0.02);
             target.getWorld().playSound(target.getLocation(), Sound.BLOCK_GLASS_BREAK, 0.65f, 1.5f);
-            player.sendActionBar(color("&b✦ FROSTBITE &f+" + String.format(java.util.Locale.US, "%.1f", bonusDamage) + " damage"));
+            player.sendActionBar(color("&b✦ FROSTBITE &f+" + String.format(java.util.Locale.US, "%.1f", bonus) + " damage"));
+            return;
         }
-        int echo = maces.getEnchantLevel(player.getUniqueId(), "echo_burst");
-        long now = System.currentTimeMillis();
-        long readyAt = echoCooldown.getOrDefault(player.getUniqueId(), 0L);
-        if (echo > 0 && now >= readyAt && Math.random() < 0.08 * echo) {
+        cursor += echoChance;
+        if (echo > 0 && echoReady && roll < cursor) {
+            double bonus = 2.0 * echo;
             echoCooldown.put(player.getUniqueId(), now + 8000L);
-            event.setDamage(event.getDamage() + (2.5 * echo));
+            event.setDamage(event.getDamage() + bonus);
             target.getWorld().spawnParticle(Particle.SONIC_BOOM, target.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0);
-            target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0),
-                18, 0.4, 0.55, 0.4, 0.06);
-            target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0),
-                22, 0.35, 0.45, 0.35, 0.2);
-            target.getWorld().playSound(target.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.45f, 1.5f);
-            player.sendActionBar(color("&d✦ ECHO BURST"));
+            target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0), 22, 0.4, 0.55, 0.4, 0.06);
+            target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 26, 0.35, 0.45, 0.35, 0.2);
+            target.getWorld().playSound(target.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 1.35f);
+            player.sendActionBar(color("&d✦ ECHO BURST &f+" + String.format(java.util.Locale.US, "%.1f", bonus) + " damage"));
         }
     }
 
