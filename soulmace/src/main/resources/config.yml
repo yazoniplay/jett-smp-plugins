@@ -77,7 +77,7 @@ hud:
       - "&8&m----------------"
       - "&f%player%"
       - "&7Rank: %rank_color%%rank%"
-      - "&7Mace Level: &b%level%"
+      - "&7Mace Level: &b%level% &8| &dP%prestige%"
       - "&7Kills: &c%kills%"
       - "&7XP: %xp_bar%"
       - "&7Streak: &d%streak%"
@@ -98,7 +98,7 @@ hud:
     footer:
       - "&8&m--------------------------------"
       - "&7Player: &f%player%"
-      - "&7Mace: &bLevel %level% &8• &c%kills% kills"
+      - "&7Mace: &bLevel %level% &8• &dPrestige %prestige% &8• &c%kills% kills"
       - "&7Awakening: &b%awakening% &8• &d%relics% relics"
       - "&7Jett Coins: &6%coins%"
       - "&7Bounty: &c%bounty%"
