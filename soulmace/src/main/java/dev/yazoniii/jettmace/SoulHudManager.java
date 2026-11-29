@@ -145,6 +145,7 @@ public final class SoulHudManager implements Listener {
         values.put("%rank%", rank);
         values.put("%rank_color%", rankColor);
         values.put("%level%", String.valueOf(level));
+        values.put("%prestige%", String.valueOf(maces.getPrestige(id)));
         values.put("%kills%", String.valueOf(kills));
         values.put("%xp%", String.valueOf(xp));
         values.put("%xp_required%", String.valueOf(needed));
