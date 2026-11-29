@@ -145,7 +145,9 @@ public final class SoulHudManager implements Listener {
         values.put("%xp_required%", String.valueOf(needed));
         values.put("%xp_bar%", xpBar);
         values.put("%streak%", String.valueOf(maces.getStreak(id)));
-        values.put("%essence%", String.valueOf(maces.getEssence(id)));
+        values.put("%essence%", String.valueOf(maces.getCoins(id)));
+        values.put("%coins%", String.valueOf(maces.getCoins(id)));
+        values.put("%bounty%", String.valueOf(maces.getBounty(id)));
         values.put("%awakening%", maces.getAwakeningName(id));
         values.put("%relics%", maces.getRelicCount(id) + "/5");
         values.put("%daily_trial%", maces.getDailyTrialProgress(id) + "/" + maces.getDailyTrialTarget());
