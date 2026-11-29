@@ -37,6 +37,19 @@ public final class JettMacePlugin extends JavaPlugin {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String commandName = command.getName().toLowerCase(java.util.Locale.ROOT);
+        if (commandName.equals("jettcoins")) {
+            handleJettCoins(sender, args);
+            return true;
+        }
+        if (commandName.equals("reset")) {
+            handleAdminReset(sender, args);
+            return true;
+        }
+        if (commandName.equals("jettmace")) {
+            handleAdminMace(sender, args);
+            return true;
+        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage("This command can only be used by a player.");
             return true;
@@ -212,6 +225,94 @@ public final class JettMacePlugin extends JavaPlugin {
         }
         menus.openMain(player);
         return true;
+    }
+
+    private void handleJettCoins(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jettmace.admin")) {
+            sender.sendMessage(color("&cYou do not have permission."));
+            return;
+        }
+        if (args.length != 3 || !(args[0].equalsIgnoreCase("give")
+            || args[0].equalsIgnoreCase("take") || args[0].equalsIgnoreCase("set"))) {
+            sender.sendMessage(color("&eUsage: /jettcoins <give|take|set> <player> <amount>"));
+            return;
+        }
+        Player target = getServer().getPlayerExact(args[1]);
+        if (target == null) {
+            sender.sendMessage(color("&cThat player must be online."));
+            return;
+        }
+        int amount;
+        try {
+            amount = Integer.parseInt(args[2]);
+            if (amount < 0 || amount > 100000000) throw new NumberFormatException();
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(color("&cAmount must be between 0 and 100,000,000."));
+            return;
+        }
+        switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
+            case "give" -> maceManager.addCoins(target.getUniqueId(), amount);
+            case "take" -> maceManager.addCoins(target.getUniqueId(), -amount);
+            case "set" -> maceManager.adminSetCoins(target, amount);
+            default -> { return; }
+        }
+        sender.sendMessage(color("&aUpdated &f" + target.getName() + "&a's Jett Coins. Current balance: &6" + maceManager.getCoins(target.getUniqueId())));
+        target.sendMessage(color("&6&lJETT COINS &8» &7Your balance was updated by an administrator. &6" + maceManager.getCoins(target.getUniqueId()) + " coins"));
+    }
+
+    private void handleAdminMace(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jettmace.admin")) {
+            sender.sendMessage(color("&cYou do not have permission."));
+            return;
+        }
+        if (args.length != 3 || !(args[0].equalsIgnoreCase("setlevel") || args[0].equalsIgnoreCase("setstreak"))) {
+            sender.sendMessage(color("&eUsage: /jettmace <setlevel|setstreak> <player> <amount>"));
+            return;
+        }
+        Player target = getServer().getPlayerExact(args[1]);
+        if (target == null) {
+            sender.sendMessage(color("&cThat player must be online."));
+            return;
+        }
+        int amount;
+        try {
+            amount = Integer.parseInt(args[2]);
+            if (amount < 0 || amount > 1000) throw new NumberFormatException();
+            if (args[0].equalsIgnoreCase("setlevel") && amount < 1) throw new NumberFormatException();
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(color(args[0].equalsIgnoreCase("setlevel")
+                ? "&cLevel must be between 1 and 1000." : "&cStreak must be between 0 and 1000."));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("setlevel")) {
+            maceManager.adminSetLevel(target, amount);
+            sender.sendMessage(color("&aSet &f" + target.getName() + "&a's Soul Mace level to &b" + maceManager.getLevel(target.getUniqueId()) + "&a."));
+            target.sendMessage(color("&b&lSOUL MACE &8» &7An administrator set your level to &b" + amount + "&7."));
+        } else {
+            maceManager.adminSetStreak(target, amount);
+            sender.sendMessage(color("&aSet &f" + target.getName() + "&a's kill streak to &d" + amount + "&a."));
+            target.sendMessage(color("&d&lJETT STREAK &8» &7An administrator set your streak to &d" + amount + "&7."));
+        }
+    }
+
+    private void handleAdminReset(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("jettmace.admin")) {
+            sender.sendMessage(color("&cYou do not have permission."));
+            return;
+        }
+        if (args.length != 1) {
+            sender.sendMessage(color("&eUsage: /reset <player>"));
+            return;
+        }
+        Player target = getServer().getPlayerExact(args[0]);
+        if (target == null) {
+            sender.sendMessage(color("&cThat player must be online."));
+            return;
+        }
+        maceManager.adminResetProgress(target);
+        sender.sendMessage(color("&aReset all JettMace progression and Jett Coins for &f" + target.getName() + "&a."));
+        target.sendTitle(color("&c&lPROGRESS RESET"), color("&7Your JettMace progression was reset by an administrator."), 5, 50, 12);
+        target.sendMessage(color("&cYour kills, level, XP, streak, upgrades, enchants, trials, bounty and Jett Coins were reset."));
     }
 
     private void handleSell(Player player, String[] args) {
