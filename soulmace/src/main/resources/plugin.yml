@@ -27,6 +27,12 @@ commands:
   reset:
     description: Reset a player's JettMace progression and economy.
     usage: /reset <player>
+  daily:
+    description: Claim your daily Jett Coins reward.
+    usage: /daily
+  prestige:
+    description: Ascend after reaching Soul Mace level 100.
+    usage: /prestige
 permissions:
   jettmace.admin:
     description: Allows administrative Soul Mace commands.
