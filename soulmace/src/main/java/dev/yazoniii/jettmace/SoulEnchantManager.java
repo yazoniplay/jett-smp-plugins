@@ -283,12 +283,18 @@ public final class SoulEnchantManager implements Listener {
             "&7Buy ability books and apply them to your Soul Mace.",
             "&7Your balance: &d" + maces.getEssence(id) + " Soul Essence",
             "&8Earn 3 Essence per player kill."));
-        addEnchant(inv, id, 11, "rift_edge", Material.DIAMOND_SWORD, "&b&lRift Edge",
-            "&7Ability Book: +2.5% mace damage per rank.", "Apply the book while holding your Soul Mace.");
-        addEnchant(inv, id, 13, "soulfire", Material.BLAZE_POWDER, "&c&lSoulfire",
-            "&7Ability Book: chance to ignite targets.", "12% chance per rank.");
-        addEnchant(inv, id, 15, "echo_burst", Material.ECHO_SHARD, "&d&lEcho Burst",
-            "&7Ability Book: sonic burst and bonus damage.", "Short internal cooldown.");
+        addEnchant(inv, id, 10, "rift_edge", Material.DIAMOND_SWORD, "&b&lRift Edge",
+            "&7+2.5% mace damage per rank.", "Always active while holding your Soul Mace.");
+        addEnchant(inv, id, 12, "soulfire", Material.BLAZE_POWDER, "&c&lSoulfire",
+            "&7Ignites targets and adds bonus hit damage.", "Fire damage + burst damage.");
+        addEnchant(inv, id, 14, "echo_burst", Material.ECHO_SHARD, "&d&lEcho Burst",
+            "&7Sonic burst with real bonus damage.", "Powerful proc with an 8s cooldown.");
+        addEnchant(inv, id, 19, "void_strike", Material.CRYING_OBSIDIAN, "&5&lVoid Strike",
+            "&7Chance to deal a heavy void burst.", "Bonus damage scales with rank.");
+        addEnchant(inv, id, 21, "frostbite", Material.BLUE_ICE, "&b&lFrostbite",
+            "&7Bonus damage and briefly slows targets.", "Control your opponent's movement.");
+        addEnchant(inv, id, 23, "inferno", Material.FIRE_CHARGE, "&6&lInferno",
+            "&7Adds burst damage and ignites targets.", "A high-pressure damage enchant.");
         inv.setItem(31, item(Material.AMETHYST_SHARD, "&dSoul Essence",
             "&f" + maces.getEssence(id) + " available",
             "&7Earn 3 from each player kill.", "&7Purchases persist through restarts."));
@@ -302,10 +308,10 @@ public final class SoulEnchantManager implements Listener {
         int level = maces.getEnchantLevel(id, key);
         int cost = maces.getEnchantCost(id, key);
         boolean maxed = level >= 3;
-        boolean canBuy = !maxed && maces.getEssence(id) >= cost;
+        boolean canBuy = !maxed && maces.getCoins(id) >= cost;
         inv.setItem(slot, item(maxed ? Material.NETHER_STAR : canBuy ? icon : Material.GRAY_DYE,
             name, "&7Current rank: &d" + level + "&8/&d3", effect, "&8" + flavour,
-            maxed ? "&aMAX RANK" : "&7Ability book: &d" + cost + " Essence",
+            maxed ? "&aMAX RANK" : "&7Ability book: &6" + cost + " Jett Coins",
             canBuy ? "&eClick to buy the book" : maxed ? "&aFully unlocked" : "&cNot enough Essence"));
     }
 
@@ -364,9 +370,12 @@ public final class SoulEnchantManager implements Listener {
             if (event.getClickedInventory() != top) return;
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.55f, 1.2f);
             String enchant = switch (event.getRawSlot()) {
-                case 11 -> "rift_edge";
-                case 13 -> "soulfire";
-                case 15 -> "echo_burst";
+                case 10 -> "rift_edge";
+                case 12 -> "soulfire";
+                case 14 -> "echo_burst";
+                case 19 -> "void_strike";
+                case 21 -> "frostbite";
+                case 23 -> "inferno";
                 default -> "";
             };
             if (event.getRawSlot() == 40) { openMainShop(player); return; }
@@ -399,14 +408,14 @@ public final class SoulEnchantManager implements Listener {
             player.sendMessage(color("&cYour inventory does not have enough room."));
             return;
         }
-        if (!maces.spendEssence(id, entry.price())) {
+        if (!maces.spendCoins(id, entry.price())) {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.8f);
             player.sendMessage(color("&cNot enough Soul Essence."));
             return;
         }
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(reward);
         if (!overflow.isEmpty()) {
-            maces.addEssence(id, entry.price());
+            maces.addCoins(id, entry.price());
             player.sendMessage(color("&cPurchase cancelled because your inventory became full."));
             return;
         }
@@ -433,6 +442,9 @@ public final class SoulEnchantManager implements Listener {
             case "rift_edge" -> "&b&lRift Edge Ability Book";
             case "soulfire" -> "&c&lSoulfire Ability Book";
             case "echo_burst" -> "&d&lEcho Burst Ability Book";
+            case "void_strike" -> "&5&lVoid Strike Ability Book";
+            case "frostbite" -> "&b&lFrostbite Ability Book";
+            case "inferno" -> "&6&lInferno Ability Book";
             default -> "&dUnknown Ability Book";
         };
         meta.setDisplayName(color(display));
@@ -448,7 +460,7 @@ public final class SoulEnchantManager implements Listener {
         book.setItemMeta(meta);
         Inventory preview = Bukkit.createInventory(null, 36);
         preview.setContents(player.getInventory().getStorageContents());
-        if (!preview.addItem(book.clone()).isEmpty() || !maces.spendEssence(id, cost)) return false;
+        if (!preview.addItem(book.clone()).isEmpty() || !maces.spendCoins(id, cost)) return false;
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(book);
         if (!overflow.isEmpty()) {
             maces.addEssence(id, cost);
@@ -504,20 +516,49 @@ public final class SoulEnchantManager implements Listener {
         if (!maces.isPlayersMaceItem(hand, player.getUniqueId())) hand = player.getInventory().getItemInOffHand();
         if (!maces.isPlayersMaceItem(hand, player.getUniqueId())) return;
         int fire = maces.getEnchantLevel(player.getUniqueId(), "soulfire");
+        int inferno = maces.getEnchantLevel(player.getUniqueId(), "inferno");
         if (fire > 0 && Math.random() < 0.12 * fire) {
+            event.setDamage(event.getDamage() + 0.9 * fire);
             target.setFireTicks(Math.max(target.getFireTicks(), 30 * fire));
-            target.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, target.getLocation().add(0, 1, 0),
-                10 + fire * 4, 0.25, 0.35, 0.25, 0.01);
-            target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0),
-                8 + fire * 3, 0.25, 0.35, 0.25, 0.05);
-            player.playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.45f, 1.5f);
+            target.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, target.getLocation().add(0, 1, 0), 16 + fire * 5, 0.3, 0.45, 0.3, 0.02);
+            target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0), 12 + fire * 4, 0.3, 0.4, 0.3, 0.06);
+            player.playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.65f, 1.3f);
+            player.sendActionBar(color("&c✦ SOULFIRE &f+" + String.format(java.util.Locale.US, "%.1f", 0.9 * fire) + " damage"));
+        }
+        if (inferno > 0 && Math.random() < 0.10 * inferno) {
+            double bonusDamage = 1.25 * inferno;
+            event.setDamage(event.getDamage() + bonusDamage);
+            target.setFireTicks(Math.max(target.getFireTicks(), 45 * inferno));
+            target.getWorld().spawnParticle(Particle.FLAME, target.getLocation().add(0, 1, 0), 24 + inferno * 7, 0.35, 0.5, 0.35, 0.04);
+            target.getWorld().spawnParticle(Particle.LAVA, target.getLocation().add(0, 1, 0), 8 + inferno * 3, 0.25, 0.35, 0.25, 0.02);
+            target.getWorld().playSound(target.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 0.8f);
+            player.sendActionBar(color("&6✦ INFERNO &f+" + String.format(java.util.Locale.US, "%.1f", bonusDamage) + " damage"));
+        }
+        int voidStrike = maces.getEnchantLevel(player.getUniqueId(), "void_strike");
+        if (voidStrike > 0 && Math.random() < 0.09 * voidStrike) {
+            double bonusDamage = 2.5 * voidStrike;
+            event.setDamage(event.getDamage() + bonusDamage);
+            target.getWorld().spawnParticle(Particle.REVERSE_PORTAL, target.getLocation().add(0, 1, 0), 30 + voidStrike * 10, 0.35, 0.55, 0.35, 0.12);
+            target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 18 + voidStrike * 6, 0.3, 0.45, 0.3, 0.25);
+            target.getWorld().playSound(target.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 0.7f);
+            player.sendActionBar(color("&5✦ VOID STRIKE &f+" + String.format(java.util.Locale.US, "%.1f", bonusDamage) + " damage"));
+        }
+        int frost = maces.getEnchantLevel(player.getUniqueId(), "frostbite");
+        if (frost > 0 && Math.random() < 0.14 * frost) {
+            double bonusDamage = 0.8 * frost;
+            event.setDamage(event.getDamage() + bonusDamage);
+            target.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 35 + frost * 15, Math.min(2, frost - 1), true, true, true));
+            target.getWorld().spawnParticle(Particle.SNOWFLAKE, target.getLocation().add(0, 1, 0), 22 + frost * 7, 0.35, 0.5, 0.35, 0.03);
+            target.getWorld().spawnParticle(Particle.CLOUD, target.getLocation().add(0, 1, 0), 12 + frost * 4, 0.25, 0.35, 0.25, 0.02);
+            target.getWorld().playSound(target.getLocation(), Sound.BLOCK_GLASS_BREAK, 0.65f, 1.5f);
+            player.sendActionBar(color("&b✦ FROSTBITE &f+" + String.format(java.util.Locale.US, "%.1f", bonusDamage) + " damage"));
         }
         int echo = maces.getEnchantLevel(player.getUniqueId(), "echo_burst");
         long now = System.currentTimeMillis();
         long readyAt = echoCooldown.getOrDefault(player.getUniqueId(), 0L);
         if (echo > 0 && now >= readyAt && Math.random() < 0.08 * echo) {
             echoCooldown.put(player.getUniqueId(), now + 8000L);
-            event.setDamage(event.getDamage() + (1.5 * echo));
+            event.setDamage(event.getDamage() + (2.5 * echo));
             target.getWorld().spawnParticle(Particle.SONIC_BOOM, target.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0);
             target.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, target.getLocation().add(0, 1, 0),
                 18, 0.4, 0.55, 0.4, 0.06);
