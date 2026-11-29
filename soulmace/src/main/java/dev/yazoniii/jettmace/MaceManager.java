@@ -752,6 +752,21 @@ public final class MaceManager implements Listener {
     }
 
     private void awardKill(Player killer, boolean trialEligible) {
+        awardKill(killer, trialEligible, null);
+    }
+
+    private void awardKill(Player killer, boolean trialEligible, UUID victimId) {
+        if (victimId != null) {
+            String cooldownPath = "kill-farm-cooldowns." + killer.getUniqueId() + "." + victimId;
+            long now = System.currentTimeMillis();
+            long cooldown = Math.max(0L, plugin.getConfig().getLong("economy.kill-farm-cooldown-minutes", 5L)) * 60_000L;
+            long lastKill = data.getLong(cooldownPath, 0L);
+            if (cooldown > 0 && now - lastKill < cooldown) {
+                killer.sendMessage(color("&cNo Jett Coins, XP or streak progress for repeatedly killing the same player. Try again in a few minutes."));
+                return;
+            }
+            data.set(cooldownPath, now);
+        }
         Progress p = getProgress(killer.getUniqueId());
         int previousKills = p.kills;
         p.kills++;
@@ -856,7 +871,7 @@ public final class MaceManager implements Listener {
     public void onKill(EntityDeathEvent event) {
         Player killer = event.getEntity().getKiller();
         if (event.getEntity() instanceof Player && killer != null && !killer.getUniqueId().equals(event.getEntity().getUniqueId())) {
-            awardKill(killer, true);
+            awardKill(killer, true, event.getEntity().getUniqueId());
         }
     }
 
