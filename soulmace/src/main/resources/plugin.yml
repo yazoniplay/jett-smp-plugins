@@ -25,3 +25,13 @@ permissions:
   jettmace.test:
     description: Allows use of Soul Mace testing commands.
     default: op
+
+  jettcoins:
+    description: Manage a player's Jett Coins balance.
+    usage: /jettcoins <give|take|set> <player> <amount>
+  jettmace:
+    description: Set a player's Soul Mace level or kill streak.
+    usage: /jettmace <setlevel|setstreak> <player> <amount>
+  reset:
+    description: Reset a player's JettMace progression and economy.
+    usage: /reset <player>
