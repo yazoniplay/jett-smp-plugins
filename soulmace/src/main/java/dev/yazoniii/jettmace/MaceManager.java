@@ -733,11 +733,17 @@ public final class MaceManager implements Listener {
             case 5 -> 0xFF6B35;
             default -> 0x778899;
         };
-        meta.setItemModel(new NamespacedKey(plugin, "soul_mace"));
-        org.bukkit.inventory.meta.components.CustomModelDataComponent modelData = meta.getCustomModelDataComponent();
-        modelData.setStrings(java.util.List.of(modelTier));
-        modelData.setColors(java.util.List.of(org.bukkit.Color.fromRGB(modelColor)));
-        meta.setCustomModelDataComponent(modelData);
+        if (plugin.getConfig().getBoolean("resource-pack.enabled", false)) {
+            meta.setItemModel(new NamespacedKey(plugin, "soul_mace"));
+            org.bukkit.inventory.meta.components.CustomModelDataComponent modelData = meta.getCustomModelDataComponent();
+            modelData.setStrings(java.util.List.of(modelTier));
+            modelData.setColors(java.util.List.of(org.bukkit.Color.fromRGB(modelColor)));
+            meta.setCustomModelDataComponent(modelData);
+        } else {
+            // Keep the vanilla mace model until the matching client pack is installed.
+            meta.setItemModel(null);
+            meta.setCustomModelDataComponent(null);
+        }
         if (tier > 0) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, tier, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
