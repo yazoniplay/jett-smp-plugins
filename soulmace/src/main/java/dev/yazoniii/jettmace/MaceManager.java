@@ -717,7 +717,27 @@ public final class MaceManager implements Listener {
             default -> plugin.getConfig().getString("mace-name", "&7&lDormant Soul Mace");
         };
         meta.setDisplayName(color(tierName));
-        meta.setCustomModelData(tier);
+        String modelTier = switch (tier) {
+            case 1 -> "azure";
+            case 2 -> "astral";
+            case 3 -> "eclipse";
+            case 4 -> "celestial";
+            case 5 -> "sovereign";
+            default -> "dormant";
+        };
+        int modelColor = switch (tier) {
+            case 1 -> 0x22D3EE;
+            case 2 -> 0xA78BFA;
+            case 3 -> 0x7C3AED;
+            case 4 -> 0xFBBF24;
+            case 5 -> 0xFF6B35;
+            default -> 0x778899;
+        };
+        meta.setItemModel(new NamespacedKey(plugin, "soul_mace"));
+        org.bukkit.inventory.meta.components.CustomModelDataComponent modelData = meta.getCustomModelDataComponent();
+        modelData.setStrings(java.util.List.of(modelTier));
+        modelData.setColors(java.util.List.of(org.bukkit.Color.fromRGB(modelColor)));
+        meta.setCustomModelDataComponent(modelData);
         if (tier > 0) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, tier, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
