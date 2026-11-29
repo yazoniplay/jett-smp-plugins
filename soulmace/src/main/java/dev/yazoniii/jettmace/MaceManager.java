@@ -459,9 +459,19 @@ public final class MaceManager implements Listener {
         save();
         return true;
     }
-    private int claimBounty(UUID target) {
+    private int claimBounty(UUID target, UUID killer) {
+        if (killer == null || killer.equals(target)) return 0;
+        String cooldownPath = "bounty-claim-cooldowns." + target + "." + killer;
+        long now = System.currentTimeMillis();
+        long cooldown = Math.max(0L, plugin.getConfig().getLong("economy.bounty-claim-cooldown-minutes", 30L)) * 60_000L;
+        long lastClaim = data.getLong(cooldownPath, 0L);
+        if (cooldown > 0 && now - lastClaim < cooldown) return 0;
         int amount = getBounty(target);
-        if (amount > 0) data.set(target + ".bounty", 0);
+        if (amount > 0) {
+            data.set(target + ".bounty", 0);
+            data.set(cooldownPath, now);
+            save();
+        }
         return amount;
     }
     public void addEssence(UUID uuid, int amount) {
@@ -697,7 +707,21 @@ public final class MaceManager implements Listener {
         if (item == null || !item.hasItemMeta()) return;
         Progress p = getProgress(player.getUniqueId());
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(color(plugin.getConfig().getString("mace-name", "&6&lSoul Mace")));
+        int tier = getAwakeningTier(player.getUniqueId());
+        String tierName = switch (tier) {
+            case 1 -> "&b&l✦ Azure Soul Mace";
+            case 2 -> "&d&l✦ Astral Soul Mace";
+            case 3 -> "&5&l✦ Eclipse Soul Mace";
+            case 4 -> "&e&l✦ Celestial Soul Mace";
+            case 5 -> "&6&l✦ Sovereign Soul Mace";
+            default -> plugin.getConfig().getString("mace-name", "&7&lDormant Soul Mace");
+        };
+        meta.setDisplayName(color(tierName));
+        meta.setCustomModelData(tier);
+        if (tier > 0) {
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, tier, true);
+            meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+        }
         int required = xpForNextLevel(p.level);
         meta.setLore(java.util.List.of(
             color("&8A weapon bound to its owner."),
@@ -711,6 +735,9 @@ public final class MaceManager implements Listener {
             color("&7Rift Edge: &b" + getEnchantLevel(player.getUniqueId(), "rift_edge")
                 + " &8| &7Soulfire: &b" + getEnchantLevel(player.getUniqueId(), "soulfire")),
             color("&7Echo Burst: &b" + getEnchantLevel(player.getUniqueId(), "echo_burst")),
+            color("&7Void Strike: &5" + getEnchantLevel(player.getUniqueId(), "void_strike")
+                + " &8| &7Frostbite: &b" + getEnchantLevel(player.getUniqueId(), "frostbite")),
+            color("&7Inferno: &6" + getEnchantLevel(player.getUniqueId(), "inferno")),
             color("&7Awakening: &b" + getAwakeningName(player.getUniqueId())),
             color("&7Relics: &d" + getRelicCount(player.getUniqueId()) + "&8/&d5"),
             color("&8Every kill strengthens the mace.")
@@ -839,7 +866,7 @@ public final class MaceManager implements Listener {
         Progress p = getProgress(player.getUniqueId());
         p.streak = 0;
         Player killer = player.getKiller();
-        int bounty = claimBounty(player.getUniqueId());
+        int bounty = killer == null ? 0 : claimBounty(player.getUniqueId(), killer.getUniqueId());
         if (killer != null && bounty > 0) {
             addCoins(killer.getUniqueId(), bounty);
             killer.sendTitle(color("&6&lBOUNTY CLAIMED"), color("&e+" + bounty + " Jett Coins"), 5, 35, 10);
