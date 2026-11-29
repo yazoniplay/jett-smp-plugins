@@ -247,7 +247,7 @@ public final class MaceManager implements Listener {
     public void testSetLevel(Player player, int requestedLevel) {
         Progress p = getProgress(player.getUniqueId());
         int oldLevel = p.level;
-        p.level = Math.max(1, Math.min(1000, requestedLevel));
+        p.level = Math.max(1, Math.min(100, requestedLevel));
         p.xp = 0;
         if (p.level > oldLevel) p.upgradePoints += p.level - oldLevel;
         refreshMace(player);
@@ -261,7 +261,7 @@ public final class MaceManager implements Listener {
         Progress p = getProgress(player.getUniqueId());
         p.xp += Math.min(amount, 1000000);
         int levels = 0;
-        while (p.xp >= xpForNextLevel(p.level) && p.level < 1000) {
+        while (p.level < 100 && p.xp >= xpForNextLevel(p.level)) {
             p.xp -= xpForNextLevel(p.level);
             p.level++;
             p.upgradePoints++;
@@ -456,7 +456,7 @@ public final class MaceManager implements Listener {
 
     public void adminSetLevel(Player target, int level) {
         Progress p = getProgress(target.getUniqueId());
-        int bounded = Math.max(1, Math.min(1000, level));
+        int bounded = Math.max(1, Math.min(100, level));
         p.upgradePoints = Math.max(0, p.upgradePoints + bounded - p.level);
         p.level = bounded;
         p.xp = 0;
@@ -480,6 +480,7 @@ public final class MaceManager implements Listener {
         data.set(path + ".streak", 0);
         data.set(path + ".upgrade-points", 0);
         data.set(path + ".essence", 0);
+        data.set(path + ".prestige", 0);
         data.set(path + ".upgrades", null);
         data.set(path + ".enchants", null);
         data.set(path + ".trials", null);
@@ -491,6 +492,48 @@ public final class MaceManager implements Listener {
     }
 
     public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
+    public int getPrestige(UUID uuid) { return getProgress(uuid).prestige; }
+    public int getMaxLevel() { return 100; }
+
+    public boolean claimDailyReward(Player player) {
+        UUID uuid = player.getUniqueId();
+        String key = "daily-rewards." + uuid;
+        String today = dailyDate();
+        if (today.equals(data.getString(key, ""))) return false;
+        data.set(key, today);
+        Progress p = getProgress(uuid);
+        int coins = Math.max(0, plugin.getConfig().getInt("economy.daily-reward-coins", 100));
+        p.essence += coins;
+        save();
+        player.sendTitle(color("&6&lDAILY REWARD"), color("&e+" + coins + " Jett Coins"), 5, 35, 10);
+        player.sendMessage(color("&8[&6JETT SMP&8] &aDaily reward claimed: &e+" + coins + " Jett Coins&a. Come back tomorrow!"));
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 24, 0.45, 0.65, 0.45, 0.06);
+        if (soundsEnabled(uuid)) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
+        return true;
+    }
+
+    public boolean prestige(Player player) {
+        Progress p = getProgress(player.getUniqueId());
+        int maxPrestige = Math.max(1, plugin.getConfig().getInt("progression.max-prestige", 10));
+        if (p.level < 100 || p.prestige >= maxPrestige) return false;
+        p.prestige++;
+        p.level = 1;
+        p.xp = 0;
+        p.streak = 0;
+        int points = Math.max(0, plugin.getConfig().getInt("progression.prestige-upgrade-points", 5));
+        int coins = Math.max(0, plugin.getConfig().getInt("progression.prestige-coins", 500));
+        p.upgradePoints += points;
+        p.essence += coins;
+        refreshMace(player);
+        save();
+        player.sendTitle(color("&d&lPRESTIGE " + p.prestige), color("&fYour journey begins anew."), 8, 55, 16);
+        player.sendMessage(color("&8[&dPRESTIGE&8] &aPrestige &d" + p.prestige + "&a unlocked! You kept your kills, coins, enchants and upgrades."));
+        player.sendMessage(color("&8[&dPRESTIGE&8] &e+" + points + " upgrade points &8• &6+" + coins + " Jett Coins"));
+        player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 90, 0.8, 1.0, 0.8, 0.12);
+        player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, player.getLocation().add(0, 1, 0), 70, 0.7, 0.9, 0.7, 0.06);
+        if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 0.7f);
+        return true;
+    }
     public int getCoins(UUID uuid) { return getProgress(uuid).essence; }
     public void addCoins(UUID uuid, int amount) { addEssence(uuid, amount); }
     public boolean spendCoins(UUID uuid, int amount) { return spendEssence(uuid, amount); }
@@ -613,7 +656,8 @@ public final class MaceManager implements Listener {
         double powerBonus = getUpgradeLevel(uuid, "power") * 1.5;
         double momentumBonus = (p.streak / 5) * getUpgradeLevel(uuid, "momentum") * 0.5;
         double riftBonus = getEnchantLevel(uuid, "rift_edge") * 2.5;
-        return levelBonus + powerBonus + momentumBonus + riftBonus;
+        double prestigeBonus = p.prestige * Math.max(0.0, plugin.getConfig().getDouble("progression.prestige-damage-percent", 1.5));
+        return levelBonus + powerBonus + momentumBonus + riftBonus + prestigeBonus;
     }
 
     public int getUpgradePoints(UUID uuid) {
@@ -668,7 +712,8 @@ public final class MaceManager implements Listener {
                 data.getInt(path + ".level", plugin.getConfig().getInt("starting-level", 1)),
                 data.getInt(path + ".streak", 0),
                 data.getInt(path + ".upgrade-points", 0),
-                data.getInt(path + ".essence", 0)
+                data.getInt(path + ".essence", 0),
+                data.getInt(path + ".prestige", 0)
             );
         });
     }
@@ -683,6 +728,7 @@ public final class MaceManager implements Listener {
             data.set(path + ".streak", p.streak);
             data.set(path + ".upgrade-points", p.upgradePoints);
             data.set(path + ".essence", p.essence);
+            data.set(path + ".prestige", p.prestige);
         }
         try {
             data.save(dataFile);
@@ -815,7 +861,7 @@ public final class MaceManager implements Listener {
 
     private int xpForNextLevel(int level) {
         int base = plugin.getConfig().getInt("base-xp", 50);
-        int perLevel = plugin.getConfig().getInt("xp-per-level", 25);
+        int perLevel = plugin.getConfig().getInt("xp-per-level", 8);
         return Math.max(1, base + Math.max(0, level - 1) * perLevel);
     }
 
@@ -851,7 +897,8 @@ public final class MaceManager implements Listener {
 
         int streakReward = switch (p.streak) {
             case 3 -> 8; case 5 -> 15; case 10 -> 30; case 15 -> 45;
-            case 20 -> 75; case 30 -> 125; case 50 -> 250; default -> 0;
+            case 20 -> 75; case 30 -> 125; case 50 -> 250;
+            case 75 -> 400; case 100 -> 750; default -> 0;
         };
         if (streakReward > 0) {
             p.essence += streakReward;
@@ -863,11 +910,17 @@ public final class MaceManager implements Listener {
         }
 
         boolean levelled = false;
-        while (p.xp >= xpForNextLevel(p.level)) {
+        while (p.level < 100 && p.xp >= xpForNextLevel(p.level)) {
             p.xp -= xpForNextLevel(p.level);
             p.level++;
             p.upgradePoints++;
             levelled = true;
+            int milestoneCoins = switch (p.level) { case 10 -> 100; case 25 -> 150; case 50 -> 250; case 75 -> 400; case 100 -> 750; default -> 0; };
+            if (milestoneCoins > 0) {
+                p.essence += milestoneCoins;
+                killer.sendMessage(color("&8[&6MILESTONE&8] &aLevel " + p.level + " reward: &6+" + milestoneCoins + " Jett Coins&a!"));
+            }
+            if (p.level == 100) p.xp = 0;
             int tier = getAwakeningTier(killer.getUniqueId());
             if (tier > 0 && (p.level == 10 || p.level == 20 || p.level == 30 || p.level == 40 || p.level == 50)) {
                 int relicIndex = tier - 1;
@@ -1125,14 +1178,16 @@ public final class MaceManager implements Listener {
         private int streak;
         private int upgradePoints;
         private int essence;
+        private int prestige;
 
-        private Progress(int kills, int xp, int level, int streak, int upgradePoints, int essence) {
+        private Progress(int kills, int xp, int level, int streak, int upgradePoints, int essence, int prestige) {
             this.kills = kills;
             this.xp = xp;
             this.level = Math.max(1, level);
             this.streak = streak;
             this.upgradePoints = Math.max(0, upgradePoints);
             this.essence = Math.max(0, essence);
+            this.prestige = Math.max(0, prestige);
         }
     }
 }
