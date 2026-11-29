@@ -24,7 +24,7 @@ Every player receives a permanent, owner-bound Soul Mace. Its durability and van
 - Progression is capped at **level 100**. The XP curve starts at 50 and rises by 8 per level, keeping the climb challenging without an extreme grind.
 - Level milestone rewards grant bonus Jett Coins at levels 10, 25, 50, 75 and 100.
 - Kill streak rewards trigger at 3, 5, 10, 15, 20, 30, 50, 75 and 100 consecutive player kills, with larger payouts for high streaks.
-- **Prestige (up to 10):** reach level 100, then use `/prestige` or the Prestige menu. Prestige resets level, XP and streak, but keeps lifetime kills, coins, enchants and purchased upgrades. Each prestige grants 5 upgrade points, 500 Jett Coins and +1.5% permanent mace damage by default.
+- **Prestige (up to 10):** reach level 100, then use `/prestige` or the Prestige menu. Prestige resets level, XP and streak, but keeps lifetime kills, coins, enchants and purchased upgrades. Each prestige grants 5 upgrade points, 500 Jett Coins and +1.5% permanent mace damage by default. Prestige V unlocks the **Abyss Walker** title and 1,000 bonus coins; Prestige X unlocks **Sovereign Reaper** and 2,500 bonus coins.
 - **Daily reward:** `/daily` grants 100 Jett Coins once per UTC day. Daily and weekly PvP trials remain additional gameplay objectives.
 - Endgame progression continues through Prestige X, with a permanent damage bonus for every prestige rank.
 
@@ -39,7 +39,7 @@ Every player receives a permanent, owner-bound Soul Mace. Its durability and van
 - Leaderboard: top players by permanent kills.
 - Settings: saved notification and level-up sound toggles.
 - Admin Panel: operator-only config reload and plugin information.
-- Soul Trials: daily and weekly PvP objectives with automatic Soul Essence and XP rewards.
+- Soul Trials: daily and weekly PvP objectives with automatic Jett Coins and XP rewards.
 - Relic Archive: view all five progression relics and their unlock requirements.
 
 ### Commands
