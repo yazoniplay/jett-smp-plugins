@@ -7,7 +7,14 @@ xp-per-kill: 10
 
 # XP needed for the next level = base-xp + (current-level - 1) * xp-per-level.
 base-xp: 50
-xp-per-level: 25
+xp-per-level: 8
+
+progression:
+  max-level: 100
+  max-prestige: 10
+  prestige-upgrade-points: 5
+  prestige-coins: 500
+  prestige-damage-percent: 1.5
 
 # Damage bonus is applied to hits dealt while holding the Soul Mace.
 # Example: 2.0 means +2% damage per mace level above level 1.
@@ -16,6 +23,7 @@ damage-percent-per-level: 2.0
 # Jett Coins economy. Existing balances remain stored in the old essence field for compatibility.
 economy:
   coins-per-kill: 3
+  daily-reward-coins: 100
   bounty-claim-cooldown-minutes: 30
   kill-farm-cooldown-minutes: 5
 
