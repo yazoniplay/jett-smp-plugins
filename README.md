@@ -51,7 +51,7 @@ Every player receives a permanent, owner-bound Soul Mace. Its durability and van
 | `/soulmace test mannequin` | Spawn a 100-HP test mannequin. Defeating it counts as a Soul Mace test kill and awards normal kill XP/progression. It respawns after 2 seconds. | `jettmace.test` |
 | `/soulmace test remove` | Remove all Soul Mace test mannequins in your current world. | `jettmace.test` |
 
-The commands must be run by a player in-game. The testing commands are operator-only by default.
+Admin economy, level, streak and reset commands can be run from console or in-game by operators. Their target must be online. The testing commands are operator-only by default.
 
 ## Build
 
