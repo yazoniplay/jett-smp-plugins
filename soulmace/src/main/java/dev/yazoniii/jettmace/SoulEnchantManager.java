@@ -216,7 +216,7 @@ public final class SoulEnchantManager implements Listener {
         fillFrame(inv);
         inv.setItem(4, item(Material.NETHER_STAR, "&b&lJETT MARKETPLACE",
             "&7Browse the server's shops and supplies.",
-            "&7Your balance: &d" + maces.getJett Coins(player.getUniqueId()) + " Jett Coins",
+            "&7Your balance: &d" + maces.getCoins(player.getUniqueId()) + " Jett Coins",
             "&8Earn Jett Coins through player kills."));
         inv.setItem(19, categoryItem(Material.COOKED_BEEF, "&6&lFood Shop", "food", "&7Food, golden carrots and survival supplies."));
         inv.setItem(21, categoryItem(Material.ENDER_PEARL, "&5&lMiscellaneous", "misc", "&7Utility items and useful consumables."));
@@ -226,10 +226,10 @@ public final class SoulEnchantManager implements Listener {
         inv.setItem(30, categoryItem(Material.DIAMOND_PICKAXE, "&a&lTools Shop", "tools", "&7Mining and utility equipment."));
         inv.setItem(32, item(Material.ENCHANTED_BOOK, "&d&lSoul Enchant Shop",
             "&7Permanent custom Soul Mace enchantments.",
-            "&7Current Jett Coins: &d" + maces.getJett Coins(player.getUniqueId()),
+            "&7Current Jett Coins: &d" + maces.getCoins(player.getUniqueId()),
             "&eClick to open the enchant forge."));
         inv.setItem(49, item(Material.AMETHYST_SHARD, "&d&lSOUL ESSENCE",
-            "&f" + maces.getJett Coins(player.getUniqueId()) + " available",
+            "&f" + maces.getCoins(player.getUniqueId()) + " available",
             "&7The marketplace currency.", "&8Earn 3 Jett Coins per player kill."));
         player.openInventory(inv);
         player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.75f, 1.25f);
@@ -252,7 +252,7 @@ public final class SoulEnchantManager implements Listener {
         fillFrame(inv);
         inv.setItem(4, item(Material.NETHER_STAR, "&b&l" + categoryTitle(category).toUpperCase(),
             "&7Spend Jett Coins on server supplies.",
-            "&7Balance: &d" + maces.getJett Coins(player.getUniqueId()),
+            "&7Balance: &d" + maces.getCoins(player.getUniqueId()),
             "&7Page: &f" + (safePage + 1) + "&7/&f" + pages,
             "&8Click an item to purchase it."));
         int[] slots = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
@@ -261,9 +261,9 @@ public final class SoulEnchantManager implements Listener {
             ShopEntry entry = entries.get(i);
             inv.setItem(slots[i - first], item(entry.material(), entry.name(), entry.description(),
                 "&7Quantity: &f" + entry.amount(), "&7Price: &d" + entry.price() + " Jett Coins",
-                maces.getJett Coins(player.getUniqueId()) >= entry.price() ? "&aClick to purchase" : "&cNot enough Jett Coins"));
+                maces.getCoins(player.getUniqueId()) >= entry.price() ? "&aClick to purchase" : "&cNot enough Jett Coins"));
         }
-        inv.setItem(49, item(Material.AMETHYST_SHARD, "&dBalance: &f" + maces.getJett Coins(player.getUniqueId()),
+        inv.setItem(49, item(Material.AMETHYST_SHARD, "&dBalance: &f" + maces.getCoins(player.getUniqueId()),
             "&7Jett Coins available."));
         inv.setItem(45, item(Material.ARROW, "&b&lBack to Marketplace", "&7Return to all categories."));
         if (safePage > 0) inv.setItem(46, item(Material.SPECTRAL_ARROW, "&b&lPrevious Page", "&7Go to page " + safePage + "."));
@@ -281,7 +281,7 @@ public final class SoulEnchantManager implements Listener {
         UUID id = player.getUniqueId();
         inv.setItem(4, item(Material.NETHER_STAR, "&d&lSOUL ENCHANT FORGE",
             "&7Buy ability books and apply them to your Soul Mace.",
-            "&7Your balance: &d" + maces.getJett Coins(id) + " Jett Coins",
+            "&7Your balance: &d" + maces.getCoins(id) + " Jett Coins",
             "&8Earn 3 Jett Coins per player kill."));
         addEnchant(inv, id, 10, "rift_edge", Material.DIAMOND_SWORD, "&b&lRift Edge",
             "&7+2.5% mace damage per rank.", "Always active while holding your Soul Mace.");
@@ -296,7 +296,7 @@ public final class SoulEnchantManager implements Listener {
         addEnchant(inv, id, 23, "inferno", Material.FIRE_CHARGE, "&6&lInferno",
             "&7Adds burst damage and ignites targets.", "A high-pressure damage enchant.");
         inv.setItem(31, item(Material.AMETHYST_SHARD, "&dJett Coins",
-            "&f" + maces.getJett Coins(id) + " available",
+            "&f" + maces.getCoins(id) + " available",
             "&7Earn 3 from each player kill.", "&7Purchases persist through restarts."));
         inv.setItem(40, item(Material.ARROW, "&b&lBack to Marketplace", "&7Return to all shop categories."));
         player.openInventory(inv);
@@ -435,7 +435,7 @@ public final class SoulEnchantManager implements Listener {
         int level = maces.getEnchantLevel(id, enchant);
         if (level >= 3) return false;
         int cost = maces.getEnchantCost(id, enchant);
-        if (maces.getJett Coins(id) < cost) return false;
+        if (maces.getCoins(id) < cost) return false;
         ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
         ItemMeta meta = book.getItemMeta();
         String display = switch (enchant) {
@@ -463,7 +463,7 @@ public final class SoulEnchantManager implements Listener {
         if (!preview.addItem(book.clone()).isEmpty() || !maces.spendCoins(id, cost)) return false;
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(book);
         if (!overflow.isEmpty()) {
-            maces.addJett Coins(id, cost);
+            maces.addCoins(id, cost);
             return false;
         }
         player.sendMessage(color("&8[&dSOUL FORGE&8] &aPurchased " + ChatColor.stripColor(color(display))
