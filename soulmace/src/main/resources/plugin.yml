@@ -18,14 +18,6 @@ commands:
   bounty:
     description: Place a Jett Coins bounty on another online player.
     usage: /bounty <player> <amount>
-permissions:
-  jettmace.admin:
-    description: Allows administrative Soul Mace commands.
-    default: op
-  jettmace.test:
-    description: Allows use of Soul Mace testing commands.
-    default: op
-
   jettcoins:
     description: Manage a player's Jett Coins balance.
     usage: /jettcoins <give|take|set> <player> <amount>
@@ -35,3 +27,10 @@ permissions:
   reset:
     description: Reset a player's JettMace progression and economy.
     usage: /reset <player>
+permissions:
+  jettmace.admin:
+    description: Allows administrative Soul Mace commands.
+    default: op
+  jettmace.test:
+    description: Allows use of Soul Mace testing commands.
+    default: op
