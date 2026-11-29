@@ -4,6 +4,8 @@ import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import java.util.UUID;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class JettMacePlugin extends JavaPlugin {
@@ -37,6 +39,31 @@ public final class JettMacePlugin extends JavaPlugin {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("This command can only be used by a player.");
+            return true;
+        }
+        if (command.getName().equalsIgnoreCase("sell")) {
+            handleSell(player, args);
+            return true;
+        }
+        if (command.getName().equalsIgnoreCase("bounty")) {
+            if (args.length != 2) { player.sendMessage(color("&eUsage: /bounty <player> <amount>")); return true; }
+            Player target = getServer().getPlayerExact(args[0]);
+            int amount;
+            try { amount = Integer.parseInt(args[1]); }
+            catch (NumberFormatException ex) { player.sendMessage(color("&cAmount must be a whole number.")); return true; }
+            if (target == null || target.getUniqueId().equals(player.getUniqueId())) {
+                player.sendMessage(color("&cChoose another player who is online.")); return true;
+            }
+            if (amount < 25 || amount > 5000) {
+                player.sendMessage(color("&cBounties must be between 25 and 5000 Jett Coins.")); return true;
+            }
+            if (!maceManager.spendCoins(player.getUniqueId(), amount)) {
+                player.sendMessage(color("&cYou do not have enough Jett Coins.")); return true;
+            }
+            maceManager.placeBounty(target.getUniqueId(), amount);
+            player.sendMessage(color("&aYou placed a &6" + amount + " Jett Coin &abounty on &f" + target.getName() + "&a."));
+            target.sendMessage(color("&c&lBOUNTY ALERT &8» &f" + amount + " Jett Coins &chas been placed on your head!"));
+            getServer().broadcastMessage(color("&8[&6BOUNTY&8] &f" + player.getName() + " &7placed a &e" + amount + " Jett Coin &7bounty on &f" + target.getName() + "&7!"));
             return true;
         }
         if (command.getName().equalsIgnoreCase("shop")) {
@@ -178,6 +205,44 @@ public final class JettMacePlugin extends JavaPlugin {
         }
         menus.openMain(player);
         return true;
+    }
+
+    private void handleSell(Player player, String[] args) {
+        if (args.length != 1 || !(args[0].equalsIgnoreCase("all") || args[0].equalsIgnoreCase("hand"))) {
+            player.sendMessage(color("&6&lJETT SELL &8» &e/sell hand &7or &e/sell all")); return;
+        }
+        boolean all = args[0].equalsIgnoreCase("all");
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        long total = 0;
+        int soldItems = 0;
+        if (!all) {
+            int price = getConfig().getInt("sell-prices." + hand.getType().name(), 0);
+            if (hand.getType().isAir() || hand.hasItemMeta() || maceManager.isPlayersMaceItem(hand, player.getUniqueId()) || price <= 0) {
+                player.sendMessage(color("&cThat item cannot be sold.")); return;
+            }
+            int amount = hand.getAmount();
+            total = (long) price * amount;
+            soldItems = amount;
+            player.getInventory().setItemInMainHand(null);
+        } else {
+            ItemStack[] contents = player.getInventory().getStorageContents();
+            for (int i = 0; i < contents.length; i++) {
+                ItemStack stack = contents[i];
+                if (stack == null || stack.getType().isAir() || stack.hasItemMeta()
+                    || maceManager.isPlayersMaceItem(stack, player.getUniqueId())) continue;
+                int price = getConfig().getInt("sell-prices." + stack.getType().name(), 0);
+                if (price <= 0) continue;
+                total += (long) price * stack.getAmount();
+                soldItems += stack.getAmount();
+                contents[i] = null;
+            }
+            player.getInventory().setStorageContents(contents);
+        }
+        if (total <= 0) { player.sendMessage(color("&cYou have no supported items to sell.")); return; }
+        int payout = (int) Math.min(Integer.MAX_VALUE, total);
+        maceManager.addCoins(player.getUniqueId(), payout);
+        player.sendMessage(color("&8[&6JETT SELL&8] &aSold &f" + soldItems + " items &afor &6+" + payout + " Jett Coins&a."));
+        player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
     }
 
     static String color(String input) {
