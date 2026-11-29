@@ -523,13 +523,19 @@ public final class MaceManager implements Listener {
         p.streak = 0;
         int points = Math.max(0, plugin.getConfig().getInt("progression.prestige-upgrade-points", 5));
         int coins = Math.max(0, plugin.getConfig().getInt("progression.prestige-coins", 500));
+        int endgameBonus = p.prestige == 5 ? 1000 : p.prestige == 10 ? 2500 : 0;
         p.upgradePoints += points;
-        p.essence += coins;
+        p.essence += coins + endgameBonus;
         refreshMace(player);
         save();
-        player.sendTitle(color("&d&lPRESTIGE " + p.prestige), color("&fYour journey begins anew."), 8, 55, 16);
+        String prestigeTitle = p.prestige == 10 ? "SOVEREIGN REAPER" : p.prestige == 5 ? "ABYSS WALKER" : "PRESTIGE " + p.prestige;
+        player.sendTitle(color("&d&l" + prestigeTitle), color("&fYour journey begins anew."), 8, 55, 16);
         player.sendMessage(color("&8[&dPRESTIGE&8] &aPrestige &d" + p.prestige + "&a unlocked! You kept your kills, coins, enchants and upgrades."));
-        player.sendMessage(color("&8[&dPRESTIGE&8] &e+" + points + " upgrade points &8• &6+" + coins + " Jett Coins"));
+        player.sendMessage(color("&8[&dPRESTIGE&8] &e+" + points + " upgrade points &8• &6+" + (coins + endgameBonus) + " Jett Coins"));
+        if (p.prestige == 5 || p.prestige == 10) {
+            player.sendMessage(color("&8[&dENDGAME&8] &6&l" + prestigeTitle + " &7title unlocked! Bonus: &6+" + endgameBonus + " Jett Coins."));
+            player.getWorld().spawnParticle(org.bukkit.Particle.DRAGON_BREATH, player.getLocation().add(0, 1, 0), 90, 0.8, 1.0, 0.8, 0.08);
+        }
         player.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 90, 0.8, 1.0, 0.8, 0.12);
         player.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, player.getLocation().add(0, 1, 0), 70, 0.7, 0.9, 0.7, 0.06);
         if (soundsEnabled(player.getUniqueId())) player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 0.7f);
