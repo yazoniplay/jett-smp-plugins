@@ -97,8 +97,12 @@ public final class SoulHudManager implements Listener {
         }
         Objective objective = board.getObjective("soulmace");
         if (objective == null) return;
-        String title = plugin.getConfig().getString("hud.scoreboard.title", "&b&l✦ JETT SMP");
-        if (frame % 2 == 0) title = title.replace("&b", "&3");
+        String title = plugin.getConfig().getString("hud.scoreboard.title", "✦ JETT SMP ✦");
+        if (plugin.getConfig().getBoolean("hud.scoreboard.gradient.enabled", true)) {
+            title = gradientText(ChatColor.stripColor(color(title)),
+                plugin.getConfig().getString("hud.scoreboard.gradient.start", "#00D9FF"),
+                plugin.getConfig().getString("hud.scoreboard.gradient.end", "#A855F7"), frame);
+        }
         objective.setDisplayName(color(title));
 
         for (String entry : new ArrayList<>(board.getEntries())) board.resetScores(entry);
@@ -137,6 +141,7 @@ public final class SoulHudManager implements Listener {
         String xpBar = "&b" + "▰".repeat(barFilled) + "&8" + "▱".repeat(10 - barFilled);
         Map<String, String> values = new HashMap<>();
         values.put("%player%", player.getName());
+        values.put("%gradient_title%", gradientText("✦ JETT SMP ✦", "#00D9FF", "#A855F7", frame));
         values.put("%rank%", rank);
         values.put("%rank_color%", rankColor);
         values.put("%level%", String.valueOf(level));
@@ -161,7 +166,39 @@ public final class SoulHudManager implements Listener {
         return result;
     }
 
+    private String gradientText(String input, String startHex, String endHex, int phase) {
+        int start = parseHex(startHex, 0x00D9FF);
+        int end = parseHex(endHex, 0xA855F7);
+        StringBuilder out = new StringBuilder();
+        int length = Math.max(1, input.length() - 1);
+        for (int i = 0; i < input.length(); i++) {
+            double t = (double) ((i + phase / 3) % Math.max(1, input.length())) / length;
+            t = Math.min(1.0, t);
+            int r = (int) (((start >> 16) & 255) * (1 - t) + ((end >> 16) & 255) * t);
+            int g = (int) (((start >> 8) & 255) * (1 - t) + ((end >> 8) & 255) * t);
+            int b = (int) ((start & 255) * (1 - t) + (end & 255) * t);
+            out.append(hexCode((r << 16) | (g << 8) | b)).append(input.charAt(i));
+        }
+        return out.toString();
+    }
+
+    private int parseHex(String value, int fallback) {
+        try { return Integer.parseInt(value.replace("#", ""), 16); }
+        catch (RuntimeException ex) { return fallback; }
+    }
+
+    private String hexCode(int rgb) {
+        String hex = String.format(Locale.ROOT, "%06X", rgb & 0xFFFFFF);
+        StringBuilder out = new StringBuilder("§x");
+        for (char c : hex.toCharArray()) out.append('§').append(c);
+        return out.toString();
+    }
+
     private String color(String text) {
-        return ChatColor.translateAlternateColorCodes('&', text);
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("&#([A-Fa-f0-9]{6})").matcher(text);
+        StringBuffer expanded = new StringBuffer();
+        while (matcher.find()) matcher.appendReplacement(expanded, java.util.regex.Matcher.quoteReplacement(hexCode(Integer.parseInt(matcher.group(1), 16))));
+        matcher.appendTail(expanded);
+        return ChatColor.translateAlternateColorCodes('&', expanded.toString());
     }
 }
