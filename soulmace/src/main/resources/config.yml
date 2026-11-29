@@ -16,6 +16,7 @@ damage-percent-per-level: 2.0
 # Jett Coins economy. Existing balances remain stored in the old essence field for compatibility.
 economy:
   coins-per-kill: 3
+  bounty-claim-cooldown-minutes: 30
 
 # /sell payouts per item. Custom-named items and Soul Maces are protected.
 sell-prices:
@@ -53,7 +54,11 @@ hud:
   update-interval-ticks: 10
   scoreboard:
     enabled: true
-    title: "&b&l✦ JETT SMP"
+    title: "✦ JETT SMP ✦"
+    gradient:
+      enabled: true
+      start: "#00D9FF"
+      end: "#A855F7"
     lines:
       - "&8&m----------------"
       - "&f%player%"
@@ -65,14 +70,15 @@ hud:
       - "&7Awakening: &b%awakening%"
       - "&7Relics: &d%relics%"
       - "&7Daily Trial: &b%daily_trial%"
-      - "&7Jett Coins: &d%essence%"
+      - "&7Jett Coins: &6%coins%"
+      - "&7Bounty: &c%bounty%"
       - "&8 "
       - "&bplay.jett-smp.net"
   tablist:
     enabled: true
     header:
       - "&8&m--------------------------------"
-      - "&b&l✦ JETT SMP ✦"
+      - "%gradient_title%"
       - "&3SOUL MACE NETWORK"
       - "&8&m--------------------------------"
     footer:
@@ -80,7 +86,8 @@ hud:
       - "&7Player: &f%player%"
       - "&7Mace: &bLevel %level% &8• &c%kills% kills"
       - "&7Awakening: &b%awakening% &8• &d%relics% relics"
-      - "&7Jett Coins: &d%essence%"
+      - "&7Jett Coins: &6%coins%"
+      - "&7Bounty: &c%bounty%"
       - "&bplay.jett-smp.net"
       - "&8&m--------------------------------"
     player-name-format: "%rank_color%%player% &8• &b%level%"
