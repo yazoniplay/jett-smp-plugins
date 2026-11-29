@@ -57,10 +57,16 @@ public final class JettMacePlugin extends JavaPlugin {
             if (amount < 25 || amount > 5000) {
                 player.sendMessage(color("&cBounties must be between 25 and 5000 Jett Coins.")); return true;
             }
+            if (maceManager.getBounty(target.getUniqueId()) + amount > 10000) {
+                player.sendMessage(color("&cThat player's bounty cannot exceed 10,000 Jett Coins.")); return true;
+            }
             if (!maceManager.spendCoins(player.getUniqueId(), amount)) {
                 player.sendMessage(color("&cYou do not have enough Jett Coins.")); return true;
             }
-            maceManager.placeBounty(target.getUniqueId(), amount);
+            if (!maceManager.placeBounty(target.getUniqueId(), amount)) {
+                maceManager.addCoins(player.getUniqueId(), amount);
+                player.sendMessage(color("&cThe bounty could not be placed; your coins were refunded.")); return true;
+            }
             player.sendMessage(color("&aYou placed a &6" + amount + " Jett Coin &abounty on &f" + target.getName() + "&a."));
             target.sendMessage(color("&c&lBOUNTY ALERT &8» &f" + amount + " Jett Coins &chas been placed on your head!"));
             getServer().broadcastMessage(color("&8[&6BOUNTY&8] &f" + player.getName() + " &7placed a &e" + amount + " Jett Coin &7bounty on &f" + target.getName() + "&7!"));
@@ -217,7 +223,7 @@ public final class JettMacePlugin extends JavaPlugin {
         int soldItems = 0;
         if (!all) {
             int price = getConfig().getInt("sell-prices." + hand.getType().name(), 0);
-            if (hand.getType().isAir() || hand.hasItemMeta() || maceManager.isPlayersMaceItem(hand, player.getUniqueId()) || price <= 0) {
+            if (hand.getType().isAir() || isCustomNamed(hand) || maceManager.isPlayersMaceItem(hand, player.getUniqueId()) || price <= 0) {
                 player.sendMessage(color("&cThat item cannot be sold.")); return;
             }
             int amount = hand.getAmount();
@@ -228,7 +234,7 @@ public final class JettMacePlugin extends JavaPlugin {
             ItemStack[] contents = player.getInventory().getStorageContents();
             for (int i = 0; i < contents.length; i++) {
                 ItemStack stack = contents[i];
-                if (stack == null || stack.getType().isAir() || stack.hasItemMeta()
+                if (stack == null || stack.getType().isAir() || isCustomNamed(stack)
                     || maceManager.isPlayersMaceItem(stack, player.getUniqueId())) continue;
                 int price = getConfig().getInt("sell-prices." + stack.getType().name(), 0);
                 if (price <= 0) continue;
@@ -243,6 +249,12 @@ public final class JettMacePlugin extends JavaPlugin {
         maceManager.addCoins(player.getUniqueId(), payout);
         player.sendMessage(color("&8[&6JETT SELL&8] &aSold &f" + soldItems + " items &afor &6+" + payout + " Jett Coins&a."));
         player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+    }
+
+    private boolean isCustomNamed(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
+        org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+        return meta.hasDisplayName() || meta.hasLore();
     }
 
     static String color(String input) {
