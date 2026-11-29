@@ -449,6 +449,21 @@ public final class MaceManager implements Listener {
         }
     }
     public int getEssence(UUID uuid) { return getProgress(uuid).essence; }
+    public int getCoins(UUID uuid) { return getProgress(uuid).essence; }
+    public void addCoins(UUID uuid, int amount) { addEssence(uuid, amount); }
+    public boolean spendCoins(UUID uuid, int amount) { return spendEssence(uuid, amount); }
+    public int getBounty(UUID uuid) { return Math.max(0, data.getInt(uuid + ".bounty", 0)); }
+    public boolean placeBounty(UUID target, int amount) {
+        if (amount < 25 || amount > 5000) return false;
+        data.set(target + ".bounty", Math.min(10000, getBounty(target) + amount));
+        save();
+        return true;
+    }
+    private int claimBounty(UUID target) {
+        int amount = getBounty(target);
+        if (amount > 0) data.set(target + ".bounty", 0);
+        return amount;
+    }
     public void addEssence(UUID uuid, int amount) {
         if (amount <= 0) return;
         Progress p = getProgress(uuid);
@@ -469,16 +484,19 @@ public final class MaceManager implements Listener {
     public int getEnchantCost(UUID uuid, String enchant) {
         int rank = getEnchantLevel(uuid, enchant);
         int base = switch (enchant) {
-            case "rift_edge" -> 18;
-            case "soulfire" -> 22;
-            case "echo_burst" -> 28;
+            case "rift_edge" -> 45;
+            case "soulfire" -> 55;
+            case "echo_burst" -> 70;
+            case "void_strike" -> 85;
+            case "frostbite" -> 75;
+            case "inferno" -> 80;
             default -> 0;
         };
         return base * (rank + 1);
     }
     public boolean applyCustomEnchant(UUID uuid, String enchant) {
         int max = switch (enchant) {
-            case "rift_edge", "soulfire", "echo_burst" -> 3;
+            case "rift_edge", "soulfire", "echo_burst", "void_strike", "frostbite", "inferno" -> 3;
             default -> 0;
         };
         if (max == 0) return false;
@@ -491,7 +509,7 @@ public final class MaceManager implements Listener {
 
     public boolean purchaseEnchant(UUID uuid, String enchant) {
         int max = switch (enchant) {
-            case "rift_edge", "soulfire", "echo_burst" -> 3;
+            case "rift_edge", "soulfire", "echo_burst", "void_strike", "frostbite", "inferno" -> 3;
             default -> 0;
         };
         Progress p = getProgress(uuid);
@@ -689,7 +707,7 @@ public final class MaceManager implements Listener {
             color("&7Kill streak: &d" + p.streak),
             color("&7Damage bonus: &a+" + String.format(java.util.Locale.US, "%.1f",
                 getDamageBonus(player.getUniqueId())) + "%"),
-            color("&7Soul Essence: &d" + p.essence),
+            color("&7Jett Coins: &6" + p.essence),
             color("&7Rift Edge: &b" + getEnchantLevel(player.getUniqueId(), "rift_edge")
                 + " &8| &7Soulfire: &b" + getEnchantLevel(player.getUniqueId(), "soulfire")),
             color("&7Echo Burst: &b" + getEnchantLevel(player.getUniqueId(), "echo_burst")),
@@ -711,7 +729,7 @@ public final class MaceManager implements Listener {
         int previousKills = p.kills;
         p.kills++;
         p.streak++;
-        p.essence += 3;
+        p.essence += Math.max(0, plugin.getConfig().getInt("economy.coins-per-kill", 3));
         String achievement = achievementUnlocked(previousKills, p.kills);
         if (achievement != null) {
             showAchievement(killer, achievement);
@@ -721,13 +739,17 @@ public final class MaceManager implements Listener {
         p.xp += xpAward;
         if (trialEligible) updateTrials(killer, p);
 
-        if (p.streak == 5 || p.streak == 10 || p.streak == 20) {
-            int streakReward = p.streak == 5 ? 5 : p.streak == 10 ? 12 : 25;
+        int streakReward = switch (p.streak) {
+            case 3 -> 8; case 5 -> 15; case 10 -> 30; case 15 -> 45;
+            case 20 -> 75; case 30 -> 125; case 50 -> 250; default -> 0;
+        };
+        if (streakReward > 0) {
             p.essence += streakReward;
-            killer.sendTitle(color("&d&lSOUL STREAK " + p.streak), color("&f+" + streakReward + " Soul Essence"), 3, 28, 8);
-            killer.getWorld().spawnParticle(org.bukkit.Particle.CRIT, killer.getLocation().add(0, 1, 0), 24 + p.streak, 0.45, 0.65, 0.45, 0.18);
-            killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, killer.getLocation().add(0, 1, 0), 12 + p.streak, 0.4, 0.6, 0.4, 0.05);
-            if (soundsEnabled(killer.getUniqueId())) killer.playSound(killer.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f + (p.streak / 20f));
+            killer.sendTitle(color("&d&lJETT STREAK " + p.streak), color("&e+" + streakReward + " Jett Coins"), 3, 35, 10);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.CRIT, killer.getLocation().add(0, 1, 0), 30 + p.streak, 0.55, 0.8, 0.55, 0.2);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.TOTEM_OF_UNDYING, killer.getLocation().add(0, 1, 0), 18 + p.streak, 0.45, 0.7, 0.45, 0.07);
+            killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 0.8f + Math.min(1.0f, p.streak / 50f));
+            Bukkit.broadcastMessage(color("&8[&6JETT SMP&8] &f" + killer.getName() + " &7is on a &d" + p.streak + " kill streak&7! &e+" + streakReward + " Jett Coins"));
         }
 
         boolean levelled = false;
@@ -816,7 +838,15 @@ public final class MaceManager implements Listener {
         Player player = event.getEntity();
         Progress p = getProgress(player.getUniqueId());
         p.streak = 0;
-
+        Player killer = player.getKiller();
+        int bounty = claimBounty(player.getUniqueId());
+        if (killer != null && bounty > 0) {
+            addCoins(killer.getUniqueId(), bounty);
+            killer.sendTitle(color("&6&lBOUNTY CLAIMED"), color("&e+" + bounty + " Jett Coins"), 5, 35, 10);
+            killer.getWorld().spawnParticle(org.bukkit.Particle.FIREWORK, killer.getLocation().add(0, 1, 0), 45, 0.6, 0.8, 0.6, 0.08);
+            killer.playSound(killer.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
+            Bukkit.broadcastMessage(color("&8[&6BOUNTY&8] &f" + killer.getName() + " &7claimed &f" + player.getName() + "&7's bounty: &e" + bounty + " Jett Coins&7!"));
+        }
         event.getDrops().removeIf(item -> isPlayersMace(item, player.getUniqueId()));
         save();
     }
