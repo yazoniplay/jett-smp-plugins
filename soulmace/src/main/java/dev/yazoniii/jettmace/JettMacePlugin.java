@@ -109,7 +109,7 @@ public final class JettMacePlugin extends JavaPlugin {
                     int amount = Integer.parseInt(args[2]);
                     if (amount <= 0 || amount > 1000000) throw new NumberFormatException();
                     maceManager.addEssence(player.getUniqueId(), amount);
-                    player.sendMessage(color("&8[&bSOUL MACE TEST&8] &aAdded &d" + amount + " Soul Essence&a."));
+                    player.sendMessage(color("&8[&bSOUL MACE TEST&8] &aAdded &d" + amount + " Jett Coins&a."));
                 } catch (NumberFormatException ex) { player.sendMessage(color("&cAmount must be between 1 and 1000000.")); }
                 return true;
             }
@@ -136,7 +136,7 @@ public final class JettMacePlugin extends JavaPlugin {
                 return true;
             }
             if (args.length == 3 && args[1].equalsIgnoreCase("enchant")) {
-                if (!maceManager.testEnchant(player, args[2])) player.sendMessage(color("&cUnknown enchant or already at maximum rank. Use rift_edge, soulfire or echo_burst."));
+                if (!maceManager.testEnchant(player, args[2])) player.sendMessage(color("&cUnknown enchant or already at maximum rank. Use rift_edge, soulfire, echo_burst, void_strike, frostbite or inferno."));
                 return true;
             }
             if (args.length == 3 && args[1].equalsIgnoreCase("streak")) {
@@ -178,11 +178,11 @@ public final class JettMacePlugin extends JavaPlugin {
             player.sendMessage(color("&7/soulmace test give <player> &8- &fGive a player their own Soul Mace"));
             player.sendMessage(color("&7/soulmace test level <number> &8- &fSet your level and preview level-up"));
             player.sendMessage(color("&7/soulmace test xp <amount> &8- &fAdd XP"));
-            player.sendMessage(color("&7/soulmace test essence <amount> &8- &fAdd Soul Essence"));
+            player.sendMessage(color("&7/soulmace test essence <amount> &8- &fAdd Jett Coins"));
             player.sendMessage(color("&7/soulmace test achievement <id> &8- &fPreview achievement unlocks"));
             player.sendMessage(color("&7/soulmace test awakening|relic <1-5> &8- &fPreview milestones"));
             player.sendMessage(color("&7/soulmace test trial <daily|weekly> &8- &fComplete a trial"));
-            player.sendMessage(color("&7/soulmace test enchant <id> &8- &fApply a custom enchant"));
+            player.sendMessage(color("&7/soulmace test enchant <id> &8- &fApply one of six custom enchants"));
             player.sendMessage(color("&7/soulmace test streak <amount> &8- &fSet streak and preview"));
             player.sendMessage(color("&7/soulmace test upgrade <id> <level> &8- &fSet an upgrade"));
             player.sendMessage(color("&7/soulmace test visual <effect> &8- &fPreview a visual"));
