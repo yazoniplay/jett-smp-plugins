@@ -250,11 +250,18 @@ public final class JettMacePlugin extends JavaPlugin {
             sender.sendMessage(color("&cAmount must be between 0 and 100,000,000."));
             return;
         }
-        switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
-            case "give" -> maceManager.addCoins(target.getUniqueId(), amount);
-            case "take" -> maceManager.addCoins(target.getUniqueId(), -amount);
-            case "set" -> maceManager.adminSetCoins(target, amount);
-            default -> { return; }
+        String action = args[0].toLowerCase(java.util.Locale.ROOT);
+        if (action.equals("give")) {
+            maceManager.addCoins(target.getUniqueId(), amount);
+        } else if (action.equals("take")) {
+            if (!maceManager.spendCoins(target.getUniqueId(), amount)) {
+                sender.sendMessage(color("&c" + target.getName() + " only has " + maceManager.getCoins(target.getUniqueId()) + " Jett Coins."));
+                return;
+            }
+        } else if (action.equals("set")) {
+            maceManager.adminSetCoins(target, amount);
+        } else {
+            return;
         }
         sender.sendMessage(color("&aUpdated &f" + target.getName() + "&a's Jett Coins. Current balance: &6" + maceManager.getCoins(target.getUniqueId())));
         target.sendMessage(color("&6&lJETT COINS &8» &7Your balance was updated by an administrator. &6" + maceManager.getCoins(target.getUniqueId()) + " coins"));
