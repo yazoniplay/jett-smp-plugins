@@ -49,6 +49,7 @@ public final class MaceMenuManager implements Listener {
         inv.setItem(28, item(Material.CLOCK, "&b&lSoul Trials", "&7Daily and weekly objectives.", "&7Earn Essence and XP through play.", "&eClick to view"));
         inv.setItem(30, item(Material.AMETHYST_SHARD, "&d&lRelic Archive", "&7Collect five awakening relics.", "&7Discovered: &d" + maces.getRelicCount(player.getUniqueId()) + "&8/&d5", "&eClick to explore"));
         inv.setItem(31, item(Material.COMPARATOR, "&3&lSettings", "&7Personalise notifications and sounds.", "&eClick to open"));
+        inv.setItem(32, item(Material.NETHER_STAR, "&d&lPrestige", "&7Reach level 100 to ascend.", "&7Current prestige: &d" + maces.getPrestige(player.getUniqueId()), "&eClick to view"));
         if (player.hasPermission("jettmace.admin")) {
             inv.setItem(40, item(Material.COMMAND_BLOCK, "&c&lAdmin Panel", "&7Plugin controls and diagnostics.", "&eClick to open"));
         }
@@ -74,6 +75,8 @@ public final class MaceMenuManager implements Listener {
             "&7Applied while holding your Soul Mace."));
         inv.setItem(22, item(Material.BLAZE_POWDER, "&bCurrent Kill Streak", "&f" + maces.getStreak(player.getUniqueId()),
             "&7Resets when you die."));
+        inv.setItem(24, item(Material.NETHER_STAR, "&dPrestige Rank", "&f" + maces.getPrestige(player.getUniqueId()),
+            "&7Permanent bonus: &a+" + format(maces.getPrestige(player.getUniqueId()) * 1.5) + "% damage"));
         inv.setItem(36, backItem());
         openAnimated(player, inv);
     }
@@ -84,11 +87,11 @@ public final class MaceMenuManager implements Listener {
         int level = maces.getLevel(player.getUniqueId());
         inv.setItem(4, item(Material.ENCHANTED_BOOK, "&b&lPROGRESSION TREE",
             "&7Track the level milestones on your path.", "&7Current level: &b" + level));
-        int[] levels = {2, 5, 10, 15, 20, 30, 40, 50};
+        int[] levels = {2, 5, 10, 15, 20, 30, 40, 50, 75, 100};
         Material[] icons = {Material.IRON_SWORD, Material.SHIELD, Material.FEATHER,
-            Material.DIAMOND, Material.NETHER_STAR, Material.BEACON, Material.DRAGON_BREATH, Material.NETHER_STAR};
+            Material.DIAMOND, Material.NETHER_STAR, Material.BEACON, Material.DRAGON_BREATH, Material.NETHER_STAR, Material.END_CRYSTAL, Material.DRAGON_EGG};
         String[] names = {"Sharpened Core", "Soul Guard", "Azure Awakening", "Deep Reserves",
-            "Astral Awakening", "Eclipse Awakening", "Celestial Awakening", "Sovereign Awakening"};
+            "Astral Awakening", "Eclipse Awakening", "Celestial Awakening", "Sovereign Awakening", "Abyssal Trial", "Prestige Awakened"};
         for (int i = 0; i < levels.length; i++) {
             boolean unlocked = level >= levels[i];
             inv.setItem(10 + i, item(unlocked ? icons[i] : Material.GRAY_DYE,
@@ -156,6 +159,33 @@ public final class MaceMenuManager implements Listener {
             "&7Current balance: &d" + maces.getEssence(id),
             "&7Complete objectives through normal PvP.",
             "&8No streak loss or daily login requirement."));
+        inv.setItem(36, backItem());
+        openAnimated(player, inv);
+    }
+
+    public void openPrestige(Player player) {
+        UUID id = player.getUniqueId();
+        Inventory inv = menu(player, 45, "&0Soul Mace &8| &dPrestige");
+        fillFrame(inv);
+        int level = maces.getLevel(id);
+        int prestige = maces.getPrestige(id);
+        inv.setItem(4, item(Material.NETHER_STAR, "&d&lPRESTIGE ASCENSION",
+            "&7Reach level &b100 &7to ascend.",
+            "&7Current level: &b" + level + "&8/&b100",
+            "&7Prestige: &d" + prestige + "&8/&d10",
+            "&7Permanent bonus: &a+" + format(prestige * 1.5) + "% damage"));
+        inv.setItem(20, item(Material.EXPERIENCE_BOTTLE, "&bLevel 100 Required",
+            level >= 100 ? "&aRequirement complete" : "&c" + level + "/100 levels",
+            "&7Your level and XP reset to 1 and 0."));
+        inv.setItem(22, item(Material.NETHER_STAR, "&d&lASCEND",
+            "&7Prestige reward:", "&e+5 Upgrade Points", "&6+500 Jett Coins",
+            "&a+1.5% permanent mace damage",
+            "&7Keeps kills, coins, enchants and upgrades.",
+            level >= 100 && prestige < 10 ? "&eClick to prestige" : "&cNot available"));
+        inv.setItem(24, item(Material.BOOK, "&bEndgame",
+            "&7Prestige up to 10 times.",
+            "&7Each rank increases permanent damage.",
+            "&7Reach Prestige X to master the mace."));
         inv.setItem(36, backItem());
         openAnimated(player, inv);
     }
@@ -336,9 +366,15 @@ public final class MaceMenuManager implements Listener {
                 case 28 -> openTrials(player);
                 case 30 -> openRelics(player);
                 case 31 -> openSettings(player);
+                case 32 -> openPrestige(player);
                 case 40 -> { if (player.hasPermission("jettmace.admin")) openAdmin(player); }
                 default -> { }
             }
+        } else if (title.endsWith("Prestige")) {
+            if (slot == 22) {
+                if (!maces.prestige(player)) player.sendMessage(color(PREFIX + "&cReach level 100 and have prestige ranks remaining to ascend."));
+                openPrestige(player);
+            } else if (slot == 36) openMain(player);
         } else if (title.endsWith("Soul Trials")) {
             if (slot == 36) openMain(player);
         } else if (title.endsWith("Relic Archive")) {
